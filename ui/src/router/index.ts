@@ -121,39 +121,35 @@ const router = createRouter({
 /**
  * 路由守卫 - 检查认证状态
  */
-router.beforeEach(async (to, _from, next) => {
+router.beforeEach(async (to, _from) => {
   const auth = useAuthStore()
 
   // 不需要认证的路由
   if (to.meta.noAuth) {
-    next()
-    return
+    return true
   }
 
   // 需要认证的 admin 路由
   if (to.meta.requiresAuth) {
     if (!auth.isLoggedIn) {
-      next({ name: 'admin-login', query: { redirect: to.fullPath } })
-      return
+      return { name: 'admin-login', query: { redirect: to.fullPath } }
     }
 
     // 如果已登录但没有用户信息，尝试获取
     if (!auth.user) {
       const success = await auth.fetchUser()
       if (!success) {
-        next({ name: 'admin-login' })
-        return
+        return { name: 'admin-login' }
       }
     }
 
     // 检查是否管理员
     if (!auth.isAdmin) {
-      next({ name: 'error', query: { code: '403', message: '需要管理员权限' } })
-      return
+      return { name: 'error', query: { code: '403', message: '需要管理员权限' } }
     }
   }
 
-  next()
+  return true
 })
 
 export default router

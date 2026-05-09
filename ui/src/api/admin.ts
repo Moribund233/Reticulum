@@ -127,3 +127,20 @@ export function approveComment(
 export function deleteComment(id: string): Promise<BackendApiResponse<null>> {
   return request.delete(`/admin/comments/${id}`)
 }
+
+/** 图片上传 */
+export function uploadImage(file: File): Promise<BackendApiResponse<{
+  url: string
+  filename: string
+  originalName: string
+  size: number
+  mimeType: string
+}>> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post('/upload/image', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}

@@ -65,11 +65,11 @@ onMounted(async () => {
     >
       <div class="sidebar-header">
         <div v-if="!isCollapsed" class="sidebar-brand">
-          <div class="brand-icon">R</div>
+          <img src="/favicon.svg" alt="Reticulum" class="brand-img">
           <span>Reticulum</span>
         </div>
         <div v-else class="sidebar-brand-collapsed">
-          <div class="brand-icon">R</div>
+          <img src="/favicon.svg" alt="Reticulum" class="brand-img-small">
         </div>
       </div>
 
@@ -169,17 +169,19 @@ onMounted(async () => {
   color: var(--el-text-color-primary, #303133);
 }
 
-.brand-icon {
+.brand-img {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, #409eff, #a855f7);
   border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 700;
+  object-fit: contain;
   flex-shrink: 0;
+}
+
+.brand-img-small {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: contain;
 }
 
 .sidebar-footer {

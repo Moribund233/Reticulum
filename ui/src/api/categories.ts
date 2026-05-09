@@ -5,8 +5,9 @@ import type { Category, ApiResponse } from '@/types'
  * 获取所有分类
  * @returns Promise<Category[]>
  */
-export function getCategories(): Promise<Category[]> {
-  return get<Category[]>('/categories')
+export async function getCategories(): Promise<Category[]> {
+  const res = await get<ApiResponse<Category[]>>('/categories')
+  return res.data || []
 }
 
 /**

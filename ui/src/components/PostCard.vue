@@ -14,7 +14,8 @@ defineProps<Props>()
  * @param date - 日期字符串
  * @returns 格式化后的日期
  */
-function formatDate(date: string): string {
+function formatDate(date: string | undefined): string {
+  if (!date) return ''
   return new Date(date).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -24,30 +25,38 @@ function formatDate(date: string): string {
 </script>
 
 <template>
-  <article class="post-card animate-in">
-    <img
-      :src="post.coverImage || 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop'"
-      :alt="post.title"
-      class="post-card-image"
-    >
-    <div class="post-card-content">
-      <div class="post-meta">
-        <span class="post-date">{{ formatDate(post.publishedAt) }}</span>
-        <span v-if="post.category" class="post-category">{{ post.category.name }}</span>
+  <router-link :to="`/post/${post.slug}`" class="post-card-link">
+    <article class="post-card animate-in">
+      <img
+        :src="post.coverImage || 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop'"
+        :alt="post.title"
+        class="post-card-image"
+      >
+      <div class="post-card-content">
+        <div class="post-meta">
+          <span class="post-date">{{ formatDate(post.publishedAt) }}</span>
+          <span v-if="post.category" class="post-category">{{ post.category.name }}</span>
+        </div>
+        <h3 class="post-card-title">{{ post.title }}</h3>
+        <p class="post-card-excerpt">{{ post.excerpt }}</p>
+        <div class="post-card-footer">
+          <span class="read-more">
+            阅读更多
+            <el-icon><ArrowRight /></el-icon>
+          </span>
+        </div>
       </div>
-      <h3 class="post-card-title">{{ post.title }}</h3>
-      <p class="post-card-excerpt">{{ post.excerpt }}</p>
-      <div class="post-card-footer">
-        <router-link :to="`/post/${post.slug}`" class="read-more">
-          阅读更多
-          <el-icon><ArrowRight /></el-icon>
-        </router-link>
-      </div>
-    </div>
-  </article>
+    </article>
+  </router-link>
 </template>
 
 <style scoped>
+.post-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
 .post-card {
   background: var(--bg-primary);
   border-radius: var(--radius-lg);
@@ -57,7 +66,7 @@ function formatDate(date: string): string {
   transition: all var(--transition-normal);
 }
 
-.post-card:hover {
+.post-card-link:hover .post-card {
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
@@ -109,8 +118,11 @@ function formatDate(date: string): string {
   line-height: 1.6;
   margin-bottom: var(--space-md);
   display: -webkit-box;
+  display: box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
+  box-orient: vertical;
   overflow: hidden;
   flex: 1;
 }
@@ -122,17 +134,19 @@ function formatDate(date: string): string {
 }
 
 .read-more {
-  color: var(--text-muted);
+  color: var(--primary-color);
   font-size: 0.85rem;
+  font-weight: 500;
   text-decoration: none;
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  transition: color var(--transition-fast);
+  transition: all var(--transition-fast);
 }
 
-.read-more:hover {
-  color: var(--primary-color);
+.post-card-link:hover .read-more {
+  color: var(--primary-hover);
+  gap: var(--space-sm);
 }
 
 @media (max-width: 640px) {

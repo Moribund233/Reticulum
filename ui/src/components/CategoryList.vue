@@ -47,6 +47,11 @@ function handleSelect(slug: string) {
   position: sticky;
   top: 88px;
   height: fit-content;
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
 }
 
 .sidebar-title {
@@ -74,12 +79,14 @@ function handleSelect(slug: string) {
   transition: all var(--transition-fast);
   color: var(--text-secondary);
   font-size: 0.95rem;
+  background: transparent;
 }
 
 .category-item:hover,
 .category-item.active {
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   color: var(--primary-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .category-count {
@@ -88,6 +95,8 @@ function handleSelect(slug: string) {
   background: var(--bg-tertiary);
   padding: 2px 8px;
   border-radius: 12px;
+  min-width: 24px;
+  text-align: center;
 }
 
 .category-item:hover .category-count,

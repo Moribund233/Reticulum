@@ -44,7 +44,7 @@ async function handleLogin() {
     <div class="login-container">
       <div class="login-header">
         <div class="logo">
-          <div class="logo-icon">R</div>
+          <img src="/favicon.svg" alt="Reticulum" class="logo-img">
         </div>
         <h1 class="title">Reticulum 管理后台</h1>
         <p class="subtitle">请输入管理员账户信息登录</p>
@@ -138,17 +138,11 @@ async function handleLogin() {
   margin-bottom: 16px;
 }
 
-.logo-icon {
+.logo-img {
   width: 60px;
   height: 60px;
-  background: linear-gradient(135deg, #409eff, #a855f7);
   border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 2rem;
-  font-weight: 700;
+  object-fit: contain;
 }
 
 .title {

@@ -18,7 +18,7 @@ useHomeSEO()
 const router = useRouter()
 
 const posts = ref<Post[]>([])
-const featuredPost = ref<Post | null>(null)
+const featuredPosts = ref<Post[]>([])
 const categories = ref<Category[]>([])
 const recentPosts = ref<Post[]>([])
 const loading = ref(false)
@@ -39,10 +39,11 @@ async function loadHomeData() {
     recentPosts.value = postsRes.data.slice(0, 5)
     categories.value = categoriesRes
 
+    // 获取推荐文章列表（最多5篇用于轮播）
     if (featuredRes.length > 0) {
-      featuredPost.value = featuredRes[0] ?? null
+      featuredPosts.value = featuredRes.slice(0, 5)
     } else if (postsRes.data.length > 0) {
-      featuredPost.value = postsRes.data[0] ?? null
+      featuredPosts.value = postsRes.data.slice(0, 5)
     }
   } catch (error) {
     console.error('加载首页数据失败:', error)
@@ -73,8 +74,8 @@ onMounted(() => {
       <section class="hero-section">
         <ProfileCard />
         <FeaturedPost
-          v-if="featuredPost"
-          :post="featuredPost"
+          v-if="featuredPosts.length > 0"
+          :posts="featuredPosts"
         />
         <div v-else-if="loading" class="featured-skeleton">
           <el-skeleton :rows="5" animated />

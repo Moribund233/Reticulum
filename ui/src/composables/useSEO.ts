@@ -1,6 +1,7 @@
 import { useHead } from '@vueuse/head'
 import { computed, unref } from 'vue'
 import type { MaybeRef, ComputedRef } from 'vue'
+import { config } from '@/config'
 
 /**
  * SEO 配置选项
@@ -23,8 +24,8 @@ export interface SEOOptions {
  * 默认 SEO 配置
  */
 const DEFAULT_SEO = {
-  siteName: 'Reticulum Blog',
-  description: '一个基于 Vue3 + Fastify 的现代化博客系统',
+  siteName: config.appTitle,
+  description: config.appDescription,
   author: 'Reticulum',
   url: 'https://reticulum.com'
 }

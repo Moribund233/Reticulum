@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { Search, Sunny, Moon } from '@element-plus/icons-vue'
+import { Search, Sunny, Moon, User } from '@element-plus/icons-vue'
 import { useTheme } from '@/composables/useTheme'
 
 const router = useRouter()
@@ -54,7 +54,7 @@ function isActive(path: string): boolean {
     <div class="navbar-container">
       <div class="nav-left">
         <router-link to="/" class="logo">
-          <div class="logo-icon">R</div>
+          <img src="/favicon.svg" alt="Reticulum" class="logo-img">
           <span>Reticulum</span>
         </router-link>
         <ul class="nav-menu">
@@ -69,6 +69,11 @@ function isActive(path: string): boolean {
         </ul>
       </div>
       <div class="nav-right">
+        <router-link to="/admin/login" class="nav-icon-btn" title="管理后台">
+          <el-icon :size="20">
+            <User />
+          </el-icon>
+        </router-link>
         <button class="nav-icon-btn" title="切换主题" @click="toggleTheme">
           <el-icon :size="20">
             <Sunny v-if="!isDark" />
@@ -143,16 +148,11 @@ function isActive(path: string): boolean {
   text-decoration: none;
 }
 
-.logo-icon {
+.logo-img {
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, var(--primary-color), #a855f7);
   border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 1.1rem;
+  object-fit: contain;
 }
 
 .nav-menu {
@@ -195,6 +195,7 @@ function isActive(path: string): boolean {
   justify-content: center;
   color: var(--text-secondary);
   transition: all var(--transition-fast);
+  text-decoration: none;
 }
 
 .nav-icon-btn:hover {

@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getAdminPost, createAdminPost, updateAdminPost, getMetadata } from '@/api/admin'
+import { uploadImage } from '@/api/admin'
 import markdownit from 'markdown-it'
+import type MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { Upload, Picture, Loading, Check, DocumentChecked } from '@element-plus/icons-vue'
 import type { Category, Tag } from '@/types'
+import type { UploadRawFile } from 'element-plus'
+import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
 
-const md = markdownit({
+const md: MarkdownIt = markdownit({
   html: false,
   linkify: true,
-  highlight(str: string, lang: string) {
+  highlight(str: string, lang: string): string {
     if (lang && hljs.getLanguage(lang)) {
       try {
         const result = hljs.highlight(str, { language: lang, ignoreIllegals: true })
@@ -41,6 +45,16 @@ const tags = ref<Tag[]>([])
 const loading = ref(false)
 const saving = ref(false)
 const previewMode = ref<'edit' | 'preview' | 'split'>('split')
+
+// 草稿自动保存
+const autoSaveStatus = ref<'idle' | 'saving' | 'saved'>('idle')
+const lastSavedAt = ref<Date | null>(null)
+const DRAFT_KEY = computed(() => `post_draft_${isEdit.value ? route.params.id : 'new'}`)
+let autoSaveInterval: number | null = null
+
+// 图片上传
+const uploadingImage = ref(false)
+const coverUploading = ref(false)
 
 const previewHtml = computed(() => {
   return form.value.content ? md.render(form.value.content) : '<p style="color: #909399;">开始编写内容...</p>'
@@ -77,15 +91,17 @@ async function loadData() {
 
     if (isEdit.value) {
       const postRes = await getAdminPost(route.params.id as string)
-      const post = postRes.data as any
-      form.value.title = post.title || ''
-      form.value.slug = post.slug || ''
-      form.value.excerpt = post.excerpt || ''
-      form.value.content = post.content || ''
-      form.value.coverImage = post.coverImage || ''
-      form.value.categoryId = post.category?.id || ''
-      form.value.tagIds = post.tags?.map((t: any) => t.id) || []
-      slugAutoGen.value = false
+      const post = postRes.data
+      if (post) {
+        form.value.title = post.title || ''
+        form.value.slug = post.slug || ''
+        form.value.excerpt = post.excerpt || ''
+        form.value.content = post.content || ''
+        form.value.coverImage = post.coverImage || ''
+        form.value.categoryId = post.categoryId || ''
+        form.value.tagIds = post.tags?.map((t) => t.id) || []
+        slugAutoGen.value = false
+      }
     }
   } catch (e) {
     console.error('加载数据失败:', e)
@@ -111,9 +127,11 @@ async function handleSave(status?: string) {
     if (isEdit.value) {
       await updateAdminPost(route.params.id as string, payload)
       ElMessage.success('文章已更新')
+      clearDraft() // 清除草稿
     } else {
       await createAdminPost(payload)
       ElMessage.success('文章已创建')
+      clearDraft() // 清除草稿
       router.push('/admin/posts')
     }
   } catch (e) {
@@ -142,8 +160,158 @@ function getTagName(tagId: string) {
   return tags.value.find(t => t.id === tagId)?.name || tagId
 }
 
+// 保存草稿到 localStorage
+function saveDraft() {
+  const draft = {
+    ...form.value,
+    savedAt: new Date().toISOString()
+  }
+  localStorage.setItem(DRAFT_KEY.value, JSON.stringify(draft))
+  lastSavedAt.value = new Date()
+  autoSaveStatus.value = 'saved'
+  setTimeout(() => {
+    if (autoSaveStatus.value === 'saved') {
+      autoSaveStatus.value = 'idle'
+    }
+  }, 2000)
+}
+
+// 加载草稿
+function loadDraft() {
+  const draftJson = localStorage.getItem(DRAFT_KEY.value)
+  if (draftJson) {
+    try {
+      const draft = JSON.parse(draftJson)
+      // 如果是编辑模式，检查草稿是否比当前文章新
+      if (isEdit.value) {
+        // 可以添加逻辑比较草稿和服务器数据的时间戳
+        // 暂时直接加载草稿
+      }
+      form.value.title = draft.title || ''
+      form.value.slug = draft.slug || ''
+      form.value.excerpt = draft.excerpt || ''
+      form.value.content = draft.content || ''
+      form.value.coverImage = draft.coverImage || ''
+      form.value.categoryId = draft.categoryId || ''
+      form.value.tagIds = draft.tagIds || []
+      lastSavedAt.value = draft.savedAt ? new Date(draft.savedAt) : null
+      ElMessage.info('已恢复未保存的草稿')
+    } catch (e) {
+      console.error('加载草稿失败:', e)
+    }
+  }
+}
+
+// 清除草稿
+function clearDraft() {
+  localStorage.removeItem(DRAFT_KEY.value)
+  lastSavedAt.value = null
+}
+
+// 自动保存
+function startAutoSave() {
+  autoSaveInterval = window.setInterval(() => {
+    if (form.value.title || form.value.content) {
+      autoSaveStatus.value = 'saving'
+      saveDraft()
+    }
+  }, 30000) // 每 30 秒自动保存
+}
+
+// 手动触发保存
+function handleManualSaveDraft() {
+  autoSaveStatus.value = 'saving'
+  saveDraft()
+  ElMessage.success('草稿已保存')
+}
+
+// 处理内容图片上传
+async function handleContentImageUpload(file: UploadRawFile) {
+  if (!file.type.startsWith('image/')) {
+    ElMessage.error('请上传图片文件')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过 5MB')
+    return
+  }
+
+  uploadingImage.value = true
+  try {
+    const res = await uploadImage(file)
+    if (res.success) {
+      // 在光标位置插入图片
+      const imageMarkdown = `\n![${file.name}](${res.data.url})\n`
+      form.value.content += imageMarkdown
+      ElMessage.success('图片插入成功')
+    } else {
+      ElMessage.error(res.error || '上传失败')
+    }
+  } catch (error) {
+    console.error('上传图片失败:', error)
+    ElMessage.error('上传图片失败')
+  } finally {
+    uploadingImage.value = false
+  }
+}
+
+// 处理封面图片上传
+async function handleCoverImageUpload(file: UploadRawFile) {
+  if (!file.type.startsWith('image/')) {
+    ElMessage.error('请上传图片文件')
+    return false
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片大小不能超过 5MB')
+    return false
+  }
+
+  coverUploading.value = true
+  try {
+    const res = await uploadImage(file)
+    if (res.success) {
+      form.value.coverImage = res.data.url
+      ElMessage.success('封面图片上传成功')
+    } else {
+      ElMessage.error(res.error || '上传失败')
+    }
+  } catch (error) {
+    console.error('上传封面失败:', error)
+    ElMessage.error('上传封面失败')
+  } finally {
+    coverUploading.value = false
+  }
+  return false // 阻止默认上传行为
+}
+
+// 格式化最后保存时间
+const lastSavedText = computed(() => {
+  if (!lastSavedAt.value) return ''
+  const now = new Date()
+  const diff = now.getTime() - lastSavedAt.value.getTime()
+  if (diff < 60000) return '刚刚保存'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前保存`
+  return lastSavedAt.value.toLocaleTimeString('zh-CN')
+})
+
 onMounted(() => {
-  loadData()
+  loadData().then(() => {
+    // 加载数据后，尝试加载草稿（仅新建文章时）
+    if (!isEdit.value) {
+      loadDraft()
+    }
+    startAutoSave()
+  })
+})
+
+onUnmounted(() => {
+  if (autoSaveInterval) {
+    clearInterval(autoSaveInterval)
+  }
+  // 离开时保存一次草稿
+  if (!isEdit.value && (form.value.title || form.value.content)) {
+    saveDraft()
+  }
 })
 </script>
 
@@ -152,9 +320,23 @@ onMounted(() => {
     <div class="page-header">
       <div class="header-left">
         <h2 class="page-title">{{ isEdit ? '编辑文章' : '写文章' }}</h2>
+        <div class="auto-save-status">
+          <el-tag v-if="autoSaveStatus === 'saving'" size="small" type="info">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            保存中...
+          </el-tag>
+          <el-tag v-else-if="autoSaveStatus === 'saved'" size="small" type="success">
+            <el-icon><Check /></el-icon>
+            已保存
+          </el-tag>
+          <span v-else-if="lastSavedText" class="saved-time">{{ lastSavedText }}</span>
+        </div>
       </div>
       <div class="header-actions">
-        <el-button @click="handleSave()" :loading="saving">保存草稿</el-button>
+        <el-button @click="handleManualSaveDraft" :loading="saving">
+          <el-icon><DocumentChecked /></el-icon>
+          保存草稿
+        </el-button>
         <el-button type="primary" @click="handlePublish" :loading="saving">
           {{ isEdit ? '更新发布' : '发布' }}
         </el-button>
@@ -205,6 +387,18 @@ onMounted(() => {
                   <el-radio-button value="split">分屏</el-radio-button>
                   <el-radio-button value="preview">预览</el-radio-button>
                 </el-radio-group>
+                <el-upload
+                  class="content-image-upload"
+                  action=""
+                  :show-file-list="false"
+                  :before-upload="handleContentImageUpload"
+                  accept="image/*"
+                >
+                  <el-button size="small" :loading="uploadingImage">
+                    <el-icon><Picture /></el-icon>
+                    插入图片
+                  </el-button>
+                </el-upload>
               </div>
 
               <div class="editor-body" :class="previewMode">
@@ -225,11 +419,26 @@ onMounted(() => {
             </el-form-item>
 
             <el-form-item label="封面图片">
-              <el-input
-                v-model="form.coverImage"
-                placeholder="封面图片 URL（选填）"
-                clearable
-              />
+              <div class="cover-upload-wrapper">
+                <el-input
+                  v-model="form.coverImage"
+                  placeholder="封面图片 URL（选填）"
+                  clearable
+                >
+                  <template #append>
+                    <el-upload
+                      action=""
+                      :show-file-list="false"
+                      :before-upload="handleCoverImageUpload"
+                      accept="image/*"
+                    >
+                      <el-button :loading="coverUploading">
+                        <el-icon><Upload /></el-icon>
+                      </el-button>
+                    </el-upload>
+                  </template>
+                </el-input>
+              </div>
               <div v-if="form.coverImage" class="cover-preview">
                 <img :src="form.coverImage" alt="封面预览" />
               </div>
@@ -337,6 +546,39 @@ onMounted(() => {
 
 .editor-toolbar {
   margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.content-image-upload {
+  display: inline-block;
+}
+
+.cover-upload-wrapper :deep(.el-input-group__append) {
+  padding: 0;
+}
+
+.cover-upload-wrapper :deep(.el-input-group__append .el-button) {
+  border: none;
+  margin: 0;
+  padding: 0 15px;
+}
+
+.auto-save-status {
+  margin-left: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.saved-time {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
 }
 
 .editor-body {

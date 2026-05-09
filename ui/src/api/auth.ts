@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import type { ApiResponse, BackendApiResponse, User, LoginResponse } from '@/types'
+import type { BackendApiResponse, User, LoginResponse } from '@/types'
 
 /**
  * 用户登录
