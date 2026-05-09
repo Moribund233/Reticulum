@@ -1,8 +1,159 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import HomeView from '@/views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [],
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: HomeView,
+    },
+    {
+      path: '/post/:slug',
+      name: 'post-detail',
+      component: () => import('@/views/PostDetailView.vue'),
+    },
+    {
+      path: '/category',
+      name: 'category',
+      component: () => import('@/views/CategoryView.vue'),
+    },
+    {
+      path: '/category/:slug',
+      name: 'category-detail',
+      component: () => import('@/views/CategoryView.vue'),
+    },
+    {
+      path: '/tag/:slug',
+      name: 'tag',
+      component: () => import('@/views/CategoryView.vue'),
+    },
+    {
+      path: '/search',
+      name: 'search',
+      component: () => import('@/views/SearchView.vue'),
+    },
+    {
+      path: '/about',
+      name: 'about',
+      component: () => import('@/views/HomeView.vue'),
+    },
+    {
+      path: '/error',
+      name: 'error',
+      component: () => import('@/views/ErrorView.vue'),
+      props: (route) => ({
+        code: Number(route.query.code) || 404,
+        message: route.query.message as string
+      })
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/ErrorView.vue'),
+      props: { code: 404 }
+    },
+
+    // ===== 管理后台路由 =====
+    {
+      path: '/admin/login',
+      name: 'admin-login',
+      component: () => import('@/views/admin/LoginView.vue'),
+      meta: { title: '登录', noAuth: true },
+    },
+    {
+      path: '/admin',
+      component: () => import('@/views/admin/AdminLayout.vue'),
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'admin-dashboard',
+          component: () => import('@/views/admin/DashboardView.vue'),
+          meta: { title: '仪表盘' },
+        },
+        {
+          path: 'posts',
+          name: 'admin-posts',
+          component: () => import('@/views/admin/PostListView.vue'),
+          meta: { title: '文章管理' },
+        },
+        {
+          path: 'posts/create',
+          name: 'admin-post-create',
+          component: () => import('@/views/admin/PostEditView.vue'),
+          meta: { title: '写文章' },
+        },
+        {
+          path: 'posts/edit/:id',
+          name: 'admin-post-edit',
+          component: () => import('@/views/admin/PostEditView.vue'),
+          meta: { title: '编辑文章' },
+        },
+        {
+          path: 'categories',
+          name: 'admin-categories',
+          component: () => import('@/views/admin/CategoryView.vue'),
+          meta: { title: '分类管理' },
+        },
+        {
+          path: 'tags',
+          name: 'admin-tags',
+          component: () => import('@/views/admin/TagView.vue'),
+          meta: { title: '标签管理' },
+        },
+        {
+          path: 'comments',
+          name: 'admin-comments',
+          component: () => import('@/views/admin/CommentView.vue'),
+          meta: { title: '评论管理' },
+        },
+      ],
+    },
+  ],
+  scrollBehavior() {
+    return { top: 0 }
+  },
+})
+
+/**
+ * 路由守卫 - 检查认证状态
+ */
+router.beforeEach(async (to, _from, next) => {
+  const auth = useAuthStore()
+
+  // 不需要认证的路由
+  if (to.meta.noAuth) {
+    next()
+    return
+  }
+
+  // 需要认证的 admin 路由
+  if (to.meta.requiresAuth) {
+    if (!auth.isLoggedIn) {
+      next({ name: 'admin-login', query: { redirect: to.fullPath } })
+      return
+    }
+
+    // 如果已登录但没有用户信息，尝试获取
+    if (!auth.user) {
+      const success = await auth.fetchUser()
+      if (!success) {
+        next({ name: 'admin-login' })
+        return
+      }
+    }
+
+    // 检查是否管理员
+    if (!auth.isAdmin) {
+      next({ name: 'error', query: { code: '403', message: '需要管理员权限' } })
+      return
+    }
+  }
+
+  next()
 })
 
 export default router

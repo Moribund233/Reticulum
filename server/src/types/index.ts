@@ -41,6 +41,21 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
 }
 
 /**
+ * 分页结果结构（内部使用）
+ */
+export interface PaginatedResult<T> {
+  data: T[]
+  pagination: {
+    page: number
+    pageSize: number
+    total: number
+    totalPages: number
+    hasNext: boolean
+    hasPrev: boolean
+  }
+}
+
+/**
  * 分页查询参数
  */
 export interface PaginationQuery {
@@ -48,26 +63,6 @@ export interface PaginationQuery {
   pageSize?: number
   sortBy?: string
   sortOrder?: 'asc' | 'desc'
-}
-
-/**
- * 文章类型
- */
-export interface Post {
-  id: string
-  title: string
-  slug: string
-  excerpt: string
-  content: string
-  coverImage?: string
-  author: Author
-  category: Category
-  tags: Tag[]
-  status: 'draft' | 'published' | 'archived'
-  viewCount: number
-  createdAt: string
-  updatedAt: string
-  publishedAt?: string
 }
 
 /**
@@ -84,6 +79,16 @@ export interface Author {
     twitter?: string
     website?: string
   }
+}
+
+/**
+ * 作者简要信息（列表使用）
+ */
+export interface AuthorBrief {
+  id: string
+  name: string
+  avatar?: string
+  email?: string
 }
 
 /**
@@ -106,6 +111,155 @@ export interface Tag {
   name: string
   slug: string
   postCount: number
+  createdAt: string
+}
+
+/**
+ * 文章类型
+ */
+export interface Post {
+  id: string
+  title: string
+  slug: string
+  excerpt?: string
+  content: string
+  coverImage?: string
+  status: 'draft' | 'published' | 'archived'
+  viewCount: number
+  likeCount: number
+  createdAt: string
+  updatedAt: string
+  publishedAt?: string
+  category?: {
+    id: string
+    name: string
+    slug: string
+    description?: string
+    postCount: number
+  }
+  author: Author
+  tags: {
+    id: string
+    name: string
+    slug: string
+  }[]
+}
+
+/**
+ * 文章列表项（简化版）
+ */
+export interface PostListItem {
+  id: string
+  title: string
+  slug: string
+  excerpt?: string
+  coverImage?: string
+  viewCount: number
+  likeCount: number
+  createdAt: string
+  publishedAt?: string
+  category?: {
+    id: string
+    name: string
+    slug: string
+  }
+  author: AuthorBrief
+}
+
+/**
+ * 评论类型
+ */
+export interface Comment {
+  id: string
+  postId: string
+  parentId?: string
+  authorName: string
+  authorEmail: string
+  authorWebsite?: string
+  content: string
+  isApproved: boolean
+  createdAt: string
+  replies?: Comment[]
+  post?: {
+    title: string
+    slug: string
+  }
+}
+
+/**
+ * 评论树结构（包含回复）
+ */
+export interface CommentWithReplies extends Comment {
+  replies: CommentWithReplies[]
+}
+
+/**
+ * 创建评论输入
+ */
+export interface CreateCommentInput {
+  postId: string
+  parentId?: string
+  authorName: string
+  authorEmail: string
+  authorWebsite?: string
+  content: string
+  isApproved?: boolean
+}
+
+/**
+ * 用户类型
+ */
+export interface User {
+  id: string
+  username: string
+  email: string
+  displayName?: string
+  avatar?: string
+  bio?: string
+  role: 'admin' | 'user'
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * 用户创建输入
+ */
+export interface UserCreateInput {
+  id: string
+  username: string
+  email: string
+  passwordHash: string
+  displayName?: string
+  avatar?: string
+  bio?: string
+  role?: 'admin' | 'user'
+  isActive?: boolean
+}
+
+/**
+ * 用户更新输入
+ */
+export interface UserUpdateInput {
+  username?: string
+  email?: string
+  passwordHash?: string
+  displayName?: string
+  avatar?: string
+  bio?: string
+  role?: 'admin' | 'user'
+  isActive?: boolean
+}
+
+/**
+ * JWT Payload
+ */
+export interface JwtPayload {
+  userId: string
+  username: string
+  role: string
+  iat?: number
+  exp?: number
 }
 
 /**

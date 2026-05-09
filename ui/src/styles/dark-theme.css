@@ -1,0 +1,112 @@
+/* 暗色主题样式 */
+html.dark {
+  /* 主色调 */
+  --primary-color: #8b7cff;
+  --primary-hover: #7a6bef;
+  --primary-light: rgba(139, 124, 255, 0.15);
+
+  /* 文字颜色 */
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* 背景色 */
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+
+  /* 边框和阴影 */
+  --border-color: #334155;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Element Plus 暗色主题覆盖 */
+html.dark {
+  --el-color-primary: var(--primary-color);
+  --el-color-primary-light-3: var(--primary-hover);
+  --el-color-primary-light-9: var(--primary-light);
+  --el-bg-color: var(--bg-primary);
+  --el-bg-color-page: var(--bg-secondary);
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-secondary);
+  --el-text-color-secondary: var(--text-muted);
+  --el-border-color: var(--border-color);
+  --el-fill-color: var(--bg-tertiary);
+  --el-fill-color-light: var(--bg-secondary);
+}
+
+/* 导航栏暗色样式 */
+html.dark .navbar {
+  background: rgba(15, 23, 42, 0.85);
+  border-bottom-color: var(--border-color);
+}
+
+/* 卡片暗色样式 */
+html.dark .profile-card,
+html.dark .featured-post,
+html.dark .post-card,
+html.dark .recent-posts,
+html.dark .post-article,
+html.dark .pagination {
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 代码块暗色样式 */
+html.dark .markdown-content pre {
+  background: var(--bg-tertiary);
+}
+
+/* 高亮代码暗色主题 */
+html.dark .hljs {
+  background: var(--bg-tertiary);
+  color: #e2e8f0;
+}
+
+html.dark .hljs-keyword,
+html.dark .hljs-selector-tag,
+html.dark .hljs-title,
+html.dark .hljs-section,
+html.dark .hljs-doctag,
+html.dark .hljs-name,
+html.dark .hljs-strong {
+  color: #f472b6;
+}
+
+html.dark .hljs-string,
+html.dark .hljs-title,
+html.dark .hljs-section,
+html.dark .hljs-built_in,
+html.dark .hljs-literal,
+html.dark .hljs-type,
+html.dark .hljs-addition,
+html.dark .hljs-tag,
+html.dark .hljs-quote,
+html.dark .hljs-name,
+html.dark .hljs-selector-id,
+html.dark .hljs-selector-class {
+  color: #a5f3fc;
+}
+
+html.dark .hljs-comment,
+html.dark .hljs-meta,
+html.dark .hljs-deletion {
+  color: #64748b;
+}
+
+html.dark .hljs-number,
+html.dark .hljs-regexp,
+html.dark .hljs-literal,
+html.dark .hljs-variable,
+html.dark .hljs-template-variable,
+html.dark .hljs-link,
+html.dark .hljs-selector-attr,
+html.dark .hljs-selector-pseudo {
+  color: #fdba74;
+}
+
+html.dark .hljs-attribute {
+  color: #86efac;
+}

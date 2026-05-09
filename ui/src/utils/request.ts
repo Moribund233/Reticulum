@@ -1,0 +1,89 @@
+import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import { ElMessage } from 'element-plus'
+
+/**
+ * 创建 axios 实例
+ */
+const request: AxiosInstance = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+/**
+ * 请求拦截器
+ */
+request.interceptors.request.use(
+  (config) => {
+    // 可以在这里添加 token
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error: AxiosError) => {
+    return Promise.reject(error)
+  }
+)
+
+/**
+ * 响应拦截器
+ */
+request.interceptors.response.use(
+  (response: AxiosResponse) => {
+    return response.data
+  },
+  (error: AxiosError) => {
+    const responseData = error.response?.data as { message?: string } | undefined
+    const message = responseData?.message || error.message || '请求失败'
+    ElMessage.error(message)
+    return Promise.reject(error)
+  }
+)
+
+/**
+ * GET 请求
+ * @param url - 请求地址
+ * @param config - 请求配置
+ * @returns Promise<T>
+ */
+export function get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  return request.get(url, config) as Promise<T>
+}
+
+/**
+ * POST 请求
+ * @param url - 请求地址
+ * @param data - 请求数据
+ * @param config - 请求配置
+ * @returns Promise<T>
+ */
+export function post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  return request.post(url, data, config) as Promise<T>
+}
+
+/**
+ * PUT 请求
+ * @param url - 请求地址
+ * @param data - 请求数据
+ * @param config - 请求配置
+ * @returns Promise<T>
+ */
+export function put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+  return request.put(url, data, config) as Promise<T>
+}
+
+/**
+ * DELETE 请求
+ * @param url - 请求地址
+ * @param config - 请求配置
+ * @returns Promise<T>
+ */
+export function del<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  return request.delete(url, config) as Promise<T>
+}
+
+export default request

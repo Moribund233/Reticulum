@@ -1,3 +1,4 @@
+import 'dotenv/config'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import Fastify, { FastifyInstance } from 'fastify'
@@ -7,6 +8,9 @@ import helmet from '@fastify/helmet'
 import compress from '@fastify/compress'
 import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
+import jwt from '@fastify/jwt'
+import multipart from '@fastify/multipart'
+import staticPlugin from '@fastify/static'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -18,15 +22,17 @@ const __dirname = dirname(__filename)
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
-      level: 'info',
-      transport: {
-        target: 'pino-pretty',
-        options: {
-          colorize: true,
-          translateTime: 'HH:MM:ss Z',
-          ignore: 'pid,hostname'
-        }
-      }
+      level: process.env.LOG_LEVEL || 'info',
+      transport: process.env.NODE_ENV === 'development'
+        ? {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'HH:MM:ss Z',
+              ignore: 'pid,hostname'
+            }
+          }
+        : undefined
     }
   })
 
@@ -52,6 +58,14 @@ export async function buildApp(): Promise<FastifyInstance> {
   // 注册压缩
   await app.register(compress, { global: true })
 
+  // 注册 JWT
+  await app.register(jwt, {
+    secret: process.env.JWT_SECRET || 'your-secret-key',
+    sign: {
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+    }
+  })
+
   // 注册 Swagger 文档
   await app.register(swagger, {
     openapi: {
@@ -72,8 +86,20 @@ export async function buildApp(): Promise<FastifyInstance> {
         { name: 'Posts', description: '文章相关' },
         { name: 'Categories', description: '分类相关' },
         { name: 'Tags', description: '标签相关' },
-        { name: 'Auth', description: '认证相关' }
-      ]
+        { name: 'Comments', description: '评论相关' },
+        { name: 'Upload', description: '文件上传相关' },
+        { name: 'Auth', description: '认证相关' },
+        { name: 'RSS', description: 'RSS 订阅相关' }
+      ],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT'
+          }
+        }
+      }
     }
   })
 
@@ -85,10 +111,35 @@ export async function buildApp(): Promise<FastifyInstance> {
     }
   })
 
+  // 注册 multipart 文件上传插件
+  await app.register(multipart, {
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB
+      files: 10 // 最多 10 个文件
+    }
+  })
+
+  // 注册静态文件服务
+  await app.register(staticPlugin, {
+    root: join(process.cwd(), 'uploads'),
+    prefix: '/uploads/',
+    decorateReply: false
+  })
+
+  // 注册错误处理插件
+  await app.register(import('./plugins/error-handler.js'))
+
+  // 注册数据库插件
+  await app.register(import('./plugins/database.js'))
+
+  // 注册认证插件
+  await app.register(import('./plugins/auth.js'))
+
   // 自动加载插件
   await app.register(AutoLoad, {
     dir: join(__dirname, 'plugins'),
-    options: {}
+    options: {},
+    ignorePattern: /error-handler|database|auth/
   })
 
   // 自动加载路由
@@ -119,6 +170,8 @@ async function start(): Promise<void> {
 }
 
 // 直接运行时启动服务器
-if (import.meta.url === `file://${process.argv[1]}`) {
+const isMainModule = import.meta.url === `file://${process.argv[1]}` ||
+  import.meta.url === `file:///${process.argv[1]?.replace(/\\/g, '/')}`
+if (isMainModule) {
   start()
 }

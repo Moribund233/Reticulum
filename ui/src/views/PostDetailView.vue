@@ -1,0 +1,261 @@
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, Calendar, View } from '@element-plus/icons-vue'
+import AppNavbar from '@/components/AppNavbar.vue'
+import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
+import CommentSection from '@/components/CommentSection.vue'
+import { getPostBySlug } from '@/api/posts'
+import { usePostSEO } from '@/composables/useSEO'
+import type { Post } from '@/types'
+
+const route = useRoute()
+const router = useRouter()
+
+const post = ref<Post | null>(null)
+const loading = ref(false)
+
+// 设置文章页 SEO
+const postForSEO = computed(() => post.value ? {
+  title: post.value.title,
+  excerpt: post.value.excerpt,
+  slug: post.value.slug,
+  coverImage: post.value.coverImage,
+  tags: post.value.tags
+} : undefined)
+usePostSEO(postForSEO)
+
+/**
+ * 加载文章详情
+ */
+async function loadPost() {
+  const slug = route.params.slug as string
+  if (!slug) return
+
+  loading.value = true
+  try {
+    const res = await getPostBySlug(slug)
+    if (res.success) {
+      post.value = res.data
+    }
+  } catch (error) {
+    console.error('加载文章失败:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+/**
+ * 返回上一页
+ */
+function goBack() {
+  router.back()
+}
+
+/**
+ * 格式化日期
+ * @param date - 日期字符串（可选）
+ * @returns 格式化后的日期，如果日期为空则返回空字符串
+ */
+function formatDate(date: string | undefined): string {
+  if (!date) return ''
+  return new Date(date).toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+onMounted(() => {
+  loadPost()
+})
+</script>
+
+<template>
+  <div class="post-detail">
+    <AppNavbar />
+
+    <main class="main-container">
+      <!-- 返回按钮 -->
+      <button class="back-btn" @click="goBack">
+        <el-icon><ArrowLeft /></el-icon>
+        返回
+      </button>
+
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-container">
+        <el-skeleton :rows="10" animated />
+      </div>
+
+      <!-- 文章内容 -->
+      <article v-else-if="post" class="post-article">
+        <!-- 文章头部 -->
+        <header class="post-header">
+          <h1 class="post-title">{{ post.title }}</h1>
+          <div class="post-meta">
+            <span class="meta-item">
+              <el-icon><Calendar /></el-icon>
+              {{ formatDate(post.publishedAt) }}
+            </span>
+            <span class="meta-item">
+              <el-icon><View /></el-icon>
+              {{ post.viewCount }} 阅读
+            </span>
+            <span v-if="post.category" class="meta-item category">
+              {{ post.category.name }}
+            </span>
+          </div>
+          <div v-if="post.tags && post.tags.length > 0" class="post-tags">
+            <el-tag
+              v-for="tag in post.tags"
+              :key="tag.id"
+              size="small"
+              effect="plain"
+            >
+              {{ tag.name }}
+            </el-tag>
+          </div>
+        </header>
+
+        <!-- 封面图 -->
+        <img
+          v-if="post.coverImage"
+          :src="post.coverImage"
+          :alt="post.title"
+          class="post-cover"
+        >
+
+        <!-- 文章内容 -->
+        <MarkdownRenderer
+          :content="post.content"
+          :show-toc="true"
+          class="post-content"
+        />
+
+        <!-- 评论区域 -->
+        <CommentSection :post-id="String(post.id)" />
+      </article>
+
+      <!-- 文章不存在 -->
+      <div v-else class="not-found">
+        <el-empty description="文章不存在或已被删除" />
+      </div>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.post-detail {
+  min-height: 100vh;
+}
+
+.main-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.back-btn:hover {
+  color: var(--primary-color);
+}
+
+.loading-container {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.post-article {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.post-header {
+  margin-bottom: var(--space-xl);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.post-title {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: var(--space-md);
+  color: var(--text-primary);
+}
+
+.post-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.meta-item.category {
+  color: var(--primary-color);
+  font-weight: 500;
+}
+
+.post-tags {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.post-cover {
+  width: 100%;
+  max-height: 400px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-xl);
+}
+
+.post-content {
+  margin-top: var(--space-xl);
+}
+
+.not-found {
+  padding: var(--space-2xl);
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .post-title {
+    font-size: 1.5rem;
+  }
+
+  .post-meta {
+    flex-wrap: wrap;
+    gap: var(--space-md);
+  }
+
+  .post-article {
+    padding: var(--space-lg);
+  }
+}
+</style>

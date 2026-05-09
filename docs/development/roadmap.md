@@ -27,7 +27,6 @@
 |------|------|------|
 | Fastify | ^5.x | Web 框架 |
 | TypeScript | ^5.x | 类型系统 |
-| Prisma | ^6.x | ORM 框架 |
 | @libsql/client | ^0.x | SQLite 客户端 |
 | @fastify/jwt | ^9.x | JWT 认证 |
 | @fastify/cors | ^10.x | 跨域支持 |
@@ -49,26 +48,26 @@
 **目标**: 建立可运行的基础框架，实现核心数据流
 
 ### 1.1 后端基础架构
-- [ ] 数据库设计与连接 (Prisma + SQLite @libsql/client)
-  - [ ] 设计 Prisma Schema (Post, Category, Tag, User)
-  - [ ] 配置 Prisma ORM + @libsql/client
-  - [ ] 创建数据库迁移
-  - [ ] 编写 Seed 数据
-- [ ] 核心 API 实现
-  - [ ] GET /api/posts - 文章列表 (分页)
-  - [ ] GET /api/posts/:slug - 文章详情
-  - [ ] GET /api/categories - 分类列表
-  - [ ] GET /api/tags - 标签列表
-  - [ ] GET /api/posts/featured - 推荐文章
-- [ ] Markdown 渲染服务 (markdown-it)
-  - [ ] 配置 markdown-it 插件
-  - [ ] 代码高亮集成 (highlight.js)
-  - [ ] 文章 TOC 生成
-- [ ] 错误处理与日志系统
-- [ ] 环境配置管理
+- [x] 数据库设计与连接 (SQLite @libsql/client)
+  - [x] 设计数据库 Schema (Post, Category, Tag, User, Comment)
+  - [x] 配置 @libsql/client 客户端
+  - [x] 创建 SQL 表结构文件 (schema.sql)
+  - [x] 编写 Seed 数据文件 (seed.sql)
+- [x] 核心 API 实现
+  - [x] GET /api/posts - 文章列表 (分页)
+  - [x] GET /api/posts/:slug - 文章详情
+  - [x] GET /api/categories - 分类列表
+  - [x] GET /api/tags - 标签列表
+  - [x] GET /api/posts/featured - 推荐文章
+- [x] Markdown 渲染服务 (markdown-it)
+  - [x] 配置 markdown-it 插件
+  - [x] 代码高亮集成 (highlight.js)
+  - [x] 文章 TOC 生成
+- [x] 错误处理与日志系统
+- [x] 环境配置管理
 
 ### 1.2 前端基础架构
-- [ ] 项目结构规范化
+- [x] 项目结构规范化
   ```
   src/
   ├── api/           # API 请求
@@ -82,25 +81,25 @@
   ├── utils/         # 工具函数
   └── views/         # 页面视图
   ```
-- [ ] Element Plus 集成
-  - [ ] 自动导入配置 (unplugin-vue-components)
-  - [ ] 主题定制 (CSS Variables)
-  - [ ] 图标库配置 (@element-plus/icons-vue)
-- [ ] HTTP 客户端封装 (Axios)
-  - [ ] 请求/响应拦截器
-  - [ ] 错误处理
-  - [ ] 类型定义
-- [ ] Markdown 渲染组件
-  - [ ] markdown-it 配置
-  - [ ] 代码高亮样式
-  - [ ] 图片懒加载
+- [x] Element Plus 集成
+  - [x] 自动导入配置 (unplugin-vue-components)
+  - [x] 主题定制 (CSS Variables)
+  - [x] 图标库配置 (@element-plus/icons-vue)
+- [x] HTTP 客户端封装 (Axios)
+  - [x] 请求/响应拦截器
+  - [x] 错误处理
+  - [x] 类型定义
+- [x] Markdown 渲染组件
+  - [x] markdown-it 配置
+  - [x] 代码高亮样式
+  - [x] 图片懒加载
 
 ### 1.3 基础页面实现
-- [ ] 首页 - 文章列表展示
-- [ ] 文章详情页 - Markdown 渲染 + TOC
-- [ ] 分类/标签筛选页
+- [x] 首页 - 文章列表展示
+- [x] 文章详情页 - Markdown 渲染 + TOC
+- [x] 分类/标签筛选页
 
-**里程碑**: 可浏览基础博客内容
+**里程碑**: 可浏览基础博客内容 ✅
 
 ---
 
@@ -108,27 +107,40 @@
 **目标**: 实现博客的完整阅读体验
 
 ### 2.1 后端功能扩展
-- [ ] 文章搜索功能 (SQLite FTS)
-- [ ] 分页与排序优化
-- [ ] 文章统计 (阅读量、点赞)
-- [ ] RSS 订阅生成
+- [x] 文章搜索功能 (SQLite LIKE 查询)
+  - [x] 搜索 API 实现 (/api/posts/search)
+  - [x] 支持标题、摘要、内容搜索
+- [x] 文章统计 (阅读量、点赞)
+  - [x] 浏览量自动递增
+  - [x] 点赞功能 API (/api/posts/:slug/like)
+- [x] RSS 订阅生成
+  - [x] RSS 2.0 格式生成
+  - [x] /rss.xml 路由
 - [ ] 图片上传与存储 (本地)
 
 ### 2.2 前端功能扩展
-- [ ] 文章搜索组件
+- [x] 文章搜索组件
+  - [x] 搜索页面 (/search)
+  - [x] 搜索结果展示
+  - [x] 导航栏搜索集成
 - [ ] 评论系统 (自建简单版)
-- [ ] 代码高亮优化 (highlight.js 主题)
-- [ ] 文章目录导航 (TOC 悬浮)
-- [ ] 响应式布局优化
-- [ ] 暗色模式支持 (Element Plus Dark)
+- [x] 代码高亮优化 (highlight.js 主题)
+  - [x] 使用 github-dark 主题
+  - [x] 暗色模式代码块样式
+- [x] 文章目录导航 (TOC 悬浮)
+- [x] 响应式布局优化
+- [x] 暗色模式支持 (Element Plus Dark)
+  - [x] useTheme 组合式函数
+  - [x] light/dark/auto 三种模式
+  - [x] 系统主题自动跟随
 
 ### 2.3 用户体验优化
-- [ ] 加载状态与骨架屏
+- [x] 加载状态与骨架屏
 - [ ] 错误页面 (404, 500)
 - [ ] 页面过渡动画
 - [ ] SEO 优化 (vue-meta)
 
-**里程碑**: 完整的博客阅读体验
+**里程碑**: 完整的博客阅读体验 🚧
 
 ---
 
@@ -136,91 +148,25 @@
 **目标**: 实现内容管理功能
 
 ### 3.1 用户认证系统
-- [ ] JWT 认证实现 (@fastify/jwt)
-- [ ] 登录/登出功能
-- [ ] 权限控制 (简单 RBAC)
+- [x] JWT 认证实现 (@fastify/jwt)
+- [x] 登录/登出功能
+- [x] 权限控制 (简单 RBAC)
 
 ### 3.2 管理后台开发
-- [ ] 登录页
-- [ ] 仪表盘 (统计数据)
-- [ ] 文章管理
-  - [ ] 文章列表 (CRUD)
-  - [ ] Markdown 编辑器 (v-md-editor)
-  - [ ] 草稿保存
-- [ ] 分类管理
-- [ ] 标签管理
+- [x] 登录页 (Element Plus Form)
+- [x] 仪表盘 (统计数据展示)
+- [x] 文章管理
+  - [x] 文章列表 (CRUD + 分页)
+  - [x] Markdown 编辑器 (自建分屏编辑器)
+  - [ ] 草稿自动保存 (localStorage)
+- [x] 分类管理
+- [x] 标签管理
 
 ### 3.3 数据持久化
 - [ ] 数据库备份脚本
 - [ ] 数据导出 (JSON/Markdown)
 
-**里程碑**: 可独立管理博客内容
-
----
-
-## 第四阶段：高级功能
-**目标**: 增强博客的交互性和性能
-
-### 1.3 基础页面实现
-- [ ] 首页 - 文章列表展示
-- [ ] 文章详情页 -  Markdown 渲染
-- [ ] 分类/标签筛选页
-
-**里程碑**: 可浏览基础博客内容
-
----
-
-## 第二阶段：核心功能完善
-**目标**: 实现博客的完整阅读体验
-
-### 2.1 后端功能扩展
-- [ ] 文章搜索功能 (全文检索)
-- [ ] 分页与排序优化
-- [ ] 文章统计 (阅读量、点赞)
-- [ ] RSS 订阅生成
-- [ ] 图片上传与存储 (本地/云存储)
-
-### 2.2 前端功能扩展
-- [ ] 文章搜索组件
-- [ ] 评论系统 (接入第三方或自建)
-- [ ] 代码高亮 (Prism.js / Shiki)
-- [ ] 文章目录导航 (TOC)
-- [ ] 响应式布局优化
-- [ ] 暗色模式支持
-
-### 2.3 用户体验优化
-- [ ] 加载状态与骨架屏
-- [ ] 错误页面 (404, 500)
-- [ ] 页面过渡动画
-- [ ] SEO 优化 (meta 标签、结构化数据)
-
-**里程碑**: 完整的博客阅读体验
-
----
-
-## 第三阶段：管理后台
-**目标**: 实现内容管理功能
-
-### 3.1 用户认证系统
-- [ ] JWT 认证实现 (@fastify/jwt)
-- [ ] 登录/登出功能
-- [ ] 权限控制 (简单 RBAC)
-
-### 3.2 管理后台开发
-- [ ] 登录页 (Element Plus Form)
-- [ ] 仪表盘 (统计数据展示)
-- [ ] 文章管理
-  - [ ] 文章列表 (CRUD + 分页)
-  - [ ] Markdown 编辑器 (@kangc/v-md-editor)
-  - [ ] 草稿自动保存
-- [ ] 分类管理
-- [ ] 标签管理
-
-### 3.3 数据持久化
-- [ ] 数据库备份脚本
-- [ ] 数据导出 (JSON/Markdown)
-
-**里程碑**: 可独立管理博客内容
+**里程碑**: 可独立管理博客内容 ✅
 
 ---
 
@@ -315,7 +261,7 @@
 | 任务 | 优先级 | 预估工时 | 技术点 |
 |------|--------|----------|--------|
 | 设计数据库模型 | P0 | 4h | Prisma Schema |
-| 配置 Prisma + @libsql/client | P0 | 2h | SQLite 连接 |
+| 配置@libsql/client | P0 | 2h | SQLite 连接 |
 | 创建数据库迁移 | P0 | 2h | Prisma Migrate |
 | 编写 Seed 数据 | P1 | 2h | 模拟博客数据 |
 | 实现基础 CRUD API | P0 | 8h | Fastify + Prisma |
@@ -343,7 +289,7 @@
 - **UI 组件库**: Element Plus 2.x + @element-plus/icons-vue
 - **Markdown 渲染**: markdown-it 14.x + highlight.js 11.x
 - **后端框架**: Fastify 5.x + TypeScript 5+
-- **ORM**: Prisma 6.x + @libsql/client (SQLite)
+- **ORM**: @libsql/client (SQLite)
 - **数据库**: SQLite (开发/生产统一，Docker 友好)
 
 ### 待决策
@@ -377,4 +323,4 @@
 
 ---
 
-*最后更新: 2025-01-09*
+*最后更新: 2025-05-09*

@@ -1,0 +1,210 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { Search, Sunny, Moon } from '@element-plus/icons-vue'
+import { useTheme } from '@/composables/useTheme'
+
+const router = useRouter()
+const route = useRoute()
+const { isDark, toggleTheme } = useTheme()
+const searchVisible = ref(false)
+const searchQuery = ref('')
+
+/**
+ * 打开搜索
+ */
+function openSearch() {
+  searchVisible.value = true
+}
+
+/**
+ * 执行搜索
+ */
+function handleSearch() {
+  if (searchQuery.value.trim()) {
+    router.push({ path: '/search', query: { q: searchQuery.value } })
+    searchVisible.value = false
+    searchQuery.value = ''
+  }
+}
+
+const navItems = [
+  { name: '首页', path: '/' },
+  { name: '算法', path: '/category/algorithm' },
+  { name: '归档', path: '/archive' },
+  { name: '相册', path: '/gallery' },
+  { name: 'Hello', path: '/about' },
+]
+
+/**
+ * 检查路由是否活跃
+ * @param path - 路由路径
+ * @returns 是否活跃
+ */
+function isActive(path: string): boolean {
+  if (path === '/') {
+    return route.path === '/'
+  }
+  return route.path.startsWith(path)
+}
+</script>
+
+<template>
+  <nav class="navbar">
+    <div class="navbar-container">
+      <div class="nav-left">
+        <router-link to="/" class="logo">
+          <div class="logo-icon">R</div>
+          <span>Reticulum</span>
+        </router-link>
+        <ul class="nav-menu">
+          <li v-for="item in navItems" :key="item.path">
+            <router-link
+              :to="item.path"
+              :class="{ active: isActive(item.path) }"
+            >
+              {{ item.name }}
+            </router-link>
+          </li>
+        </ul>
+      </div>
+      <div class="nav-right">
+        <button class="nav-icon-btn" title="切换主题" @click="toggleTheme">
+          <el-icon :size="20">
+            <Sunny v-if="!isDark" />
+            <Moon v-else />
+          </el-icon>
+        </button>
+        <button class="nav-icon-btn" title="搜索" @click="openSearch">
+          <el-icon :size="20">
+            <Search />
+          </el-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- 搜索对话框 -->
+    <el-dialog
+      v-model="searchVisible"
+      title="搜索文章"
+      width="500px"
+      :show-close="true"
+    >
+      <el-input
+        v-model="searchQuery"
+        placeholder="输入关键词搜索..."
+        size="large"
+        @keyup.enter="handleSearch"
+      >
+        <template #append>
+          <el-button @click="handleSearch">
+            <el-icon><Search /></el-icon>
+          </el-button>
+        </template>
+      </el-input>
+    </el-dialog>
+  </nav>
+</template>
+
+<style scoped>
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.navbar-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--space-lg);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--primary-color), #a855f7);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 1.1rem;
+}
+
+.nav-menu {
+  display: flex;
+  gap: var(--space-lg);
+  list-style: none;
+}
+
+.nav-menu a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.nav-menu a:hover,
+.nav-menu a.active {
+  color: var(--primary-color);
+  background: var(--primary-light);
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.nav-icon-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.nav-icon-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .nav-menu {
+    display: none;
+  }
+}
+</style>

@@ -1,12 +1,12 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
-import { Post, PaginatedResponse, PaginationQuery } from '../../types/index.js'
+import { posts as postsRepo } from '../../db/repositories/index.js'
+import type { PostListItem, PaginatedResponse, ApiResponse } from '../../types/index.js'
 
 /**
  * 文章相关路由
  * @param fastify Fastify 实例
  */
 export default async function (fastify: FastifyInstance) {
-
   /**
    * 获取文章列表
    * @route GET /api/posts
@@ -15,14 +15,14 @@ export default async function (fastify: FastifyInstance) {
     schema: {
       tags: ['Posts'],
       summary: '获取文章列表',
-      description: '分页获取已发布的文章列表',
+      description: '分页获取已发布的文章列表，支持按分类和标签筛选',
       querystring: {
         type: 'object',
         properties: {
-          page: { type: 'number', default: 1 },
-          pageSize: { type: 'number', default: 10 },
-          category: { type: 'string' },
-          tag: { type: 'string' }
+          page: { type: 'integer', default: 1, minimum: 1 },
+          pageSize: { type: 'integer', default: 10, minimum: 1, maximum: 100 },
+          category: { type: 'string', description: '分类 slug' },
+          tag: { type: 'string', description: '标签 slug' }
         }
       },
       response: {
@@ -40,18 +40,36 @@ export default async function (fastify: FastifyInstance) {
                   slug: { type: 'string' },
                   excerpt: { type: 'string' },
                   coverImage: { type: 'string' },
+                  viewCount: { type: 'integer' },
+                  likeCount: { type: 'integer' },
                   createdAt: { type: 'string' },
-                  viewCount: { type: 'number' }
+                  publishedAt: { type: 'string' },
+                  category: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      slug: { type: 'string' }
+                    }
+                  },
+                  author: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      avatar: { type: 'string' }
+                    }
+                  }
                 }
               }
             },
             pagination: {
               type: 'object',
               properties: {
-                page: { type: 'number' },
-                pageSize: { type: 'number' },
-                total: { type: 'number' },
-                totalPages: { type: 'number' },
+                page: { type: 'integer' },
+                pageSize: { type: 'integer' },
+                total: { type: 'integer' },
+                totalPages: { type: 'integer' },
                 hasNext: { type: 'boolean' },
                 hasPrev: { type: 'boolean' }
               }
@@ -61,45 +79,101 @@ export default async function (fastify: FastifyInstance) {
         }
       }
     }
-  }, async (request: FastifyRequest<{ Querystring: PaginationQuery }>, reply: FastifyReply) => {
-    const { page = 1, pageSize = 10 } = request.query
+  }, async (request: FastifyRequest<{
+    Querystring: {
+      page?: number
+      pageSize?: number
+      category?: string
+      tag?: string
+    }
+  }>, reply: FastifyReply) => {
+    const page = Math.max(1, request.query.page || 1)
+    const pageSize = Math.min(100, Math.max(1, request.query.pageSize || 10))
+    const { category, tag } = request.query
 
-    // TODO: 从数据库获取真实数据
-    const mockPosts: Partial<Post>[] = [
-      {
-        id: '1',
-        title: '九种内部排序算法的Java实现及其性能测试',
-        slug: 'java-sorting-algorithms',
-        excerpt: '九种内部排序算法的Java实现及其性能测试。本文详细介绍了冒泡排序、选择排序、插入排序...',
-        coverImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&h=600&fit=crop',
-        createdAt: '2024-09-26T10:00:00Z',
-        viewCount: 1250
-      },
-      {
-        id: '2',
-        title: 'Editor.md 目录使用指南',
-        slug: 'editor-md-guide',
-        excerpt: 'Editor.md 是一款开源的、可嵌入的 Markdown 在线编辑器...',
-        coverImage: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop',
-        createdAt: '2024-10-01T08:30:00Z',
-        viewCount: 890
-      }
-    ]
+    const result = await postsRepo.findAll(page, pageSize, {
+      status: 'published',
+      category,
+      tag
+    })
 
-    const total = 13
-    const totalPages = Math.ceil(total / pageSize)
-
-    const response: PaginatedResponse<Partial<Post>> = {
+    const response: PaginatedResponse<PostListItem> = {
       success: true,
-      data: mockPosts,
-      pagination: {
-        page,
-        pageSize,
-        total,
-        totalPages,
-        hasNext: page < totalPages,
-        hasPrev: page > 1
+      data: result.data,
+      pagination: result.pagination,
+      timestamp: new Date().toISOString()
+    }
+
+    return reply.send(response)
+  })
+
+  /**
+   * 获取推荐文章
+   * @route GET /api/posts/featured
+   */
+  fastify.get('/featured', {
+    schema: {
+      tags: ['Posts'],
+      summary: '获取推荐文章',
+      description: '获取浏览量最高的推荐文章列表',
+      querystring: {
+        type: 'object',
+        properties: {
+          limit: { type: 'integer', default: 5, minimum: 1, maximum: 20 }
+        }
       },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  title: { type: 'string' },
+                  slug: { type: 'string' },
+                  excerpt: { type: 'string' },
+                  coverImage: { type: 'string' },
+                  viewCount: { type: 'integer' },
+                  likeCount: { type: 'integer' },
+                  createdAt: { type: 'string' },
+                  category: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      slug: { type: 'string' }
+                    }
+                  },
+                  author: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      avatar: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    }
+  }, async (request: FastifyRequest<{
+    Querystring: { limit?: number }
+  }>, reply: FastifyReply) => {
+    const limit = Math.min(20, Math.max(1, request.query.limit || 5))
+
+    const featuredPosts = await postsRepo.findFeatured(limit)
+
+    const response: ApiResponse<PostListItem[]> = {
+      success: true,
+      data: featuredPosts,
       timestamp: new Date().toISOString()
     }
 
@@ -114,63 +188,256 @@ export default async function (fastify: FastifyInstance) {
     schema: {
       tags: ['Posts'],
       summary: '获取文章详情',
-      description: '根据 slug 获取文章详细信息',
+      description: '根据 slug 获取文章详细信息，包含完整内容和标签',
       params: {
         type: 'object',
         properties: {
           slug: { type: 'string' }
         },
         required: ['slug']
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            data: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+                slug: { type: 'string' },
+                excerpt: { type: 'string' },
+                content: { type: 'string' },
+                coverImage: { type: 'string' },
+                status: { type: 'string' },
+                viewCount: { type: 'integer' },
+                likeCount: { type: 'integer' },
+                createdAt: { type: 'string' },
+                updatedAt: { type: 'string' },
+                publishedAt: { type: 'string' },
+                category: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    name: { type: 'string' },
+                    slug: { type: 'string' },
+                    description: { type: 'string' }
+                  }
+                },
+                author: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    name: { type: 'string' },
+                    avatar: { type: 'string' },
+                    bio: { type: 'string' }
+                  }
+                },
+                tags: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      slug: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            },
+            timestamp: { type: 'string' }
+          }
+        },
+        404: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        }
       }
     }
   }, async (request: FastifyRequest<{ Params: { slug: string } }>, reply: FastifyReply) => {
     const { slug } = request.params
 
-    // TODO: 从数据库获取真实数据
-    const post: Partial<Post> = {
-      id: '1',
-      title: '九种内部排序算法的Java实现及其性能测试',
-      slug,
-      excerpt: '九种内部排序算法的Java实现及其性能测试...',
-      content: '# 排序算法\n\n本文介绍九种内部排序算法...',
-      coverImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&h=600&fit=crop',
-      createdAt: '2024-09-26T10:00:00Z',
-      updatedAt: '2024-09-26T10:00:00Z',
-      viewCount: 1250
+    const post = await postsRepo.findBySlug(slug)
+
+    if (!post) {
+      return reply.status(404).send({
+        success: false,
+        error: '文章不存在',
+        timestamp: new Date().toISOString()
+      })
     }
 
-    return reply.send({
+    // 增加浏览量（异步，不阻塞响应）
+    postsRepo.incrementViewCount(post.id).catch(() => {
+      // 忽略错误
+    })
+
+    const response: ApiResponse<typeof post> = {
       success: true,
       data: post,
       timestamp: new Date().toISOString()
-    })
+    }
+
+    return reply.send(response)
   })
 
   /**
-   * 获取推荐文章
-   * @route GET /api/posts/featured
+   * 搜索文章
+   * @route GET /api/posts/search
    */
-  fastify.get('/featured', {
+  fastify.get('/search', {
     schema: {
       tags: ['Posts'],
-      summary: '获取推荐文章',
-      description: '获取首页展示的推荐文章'
+      summary: '搜索文章',
+      description: '根据关键词搜索文章，支持分页',
+      querystring: {
+        type: 'object',
+        properties: {
+          q: { type: 'string', description: '搜索关键词' },
+          page: { type: 'integer', default: 1, minimum: 1 },
+          pageSize: { type: 'integer', default: 10, minimum: 1, maximum: 100 }
+        },
+        required: ['q']
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  title: { type: 'string' },
+                  slug: { type: 'string' },
+                  excerpt: { type: 'string' },
+                  coverImage: { type: 'string' },
+                  viewCount: { type: 'integer' },
+                  likeCount: { type: 'integer' },
+                  createdAt: { type: 'string' },
+                  category: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      slug: { type: 'string' }
+                    }
+                  },
+                  author: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      avatar: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            },
+            pagination: {
+              type: 'object',
+              properties: {
+                page: { type: 'integer' },
+                pageSize: { type: 'integer' },
+                total: { type: 'integer' },
+                totalPages: { type: 'integer' },
+                hasNext: { type: 'boolean' },
+                hasPrev: { type: 'boolean' }
+              }
+            },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
     }
-  }, async (_request: FastifyRequest, reply: FastifyReply) => {
-    // TODO: 从数据库获取真实数据
-    const featuredPost: Partial<Post> = {
-      id: '1',
-      title: '九种内部排序算法的Java实现及其性能测试',
-      slug: 'java-sorting-algorithms',
-      excerpt: '九种内部排序算法的Java实现及其性能测试。本文详细介绍了冒泡排序、选择排序、插入排序、希尔排序、归并排序、快速排序、堆排序、计数排序和基数排序的实现原理...',
-      coverImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&h=600&fit=crop',
-      createdAt: '2024-09-26T10:00:00Z',
-      viewCount: 1250
+  }, async (request: FastifyRequest<{
+    Querystring: { q: string; page?: number; pageSize?: number }
+  }>, reply: FastifyReply) => {
+    const { q } = request.query
+    const page = Math.max(1, request.query.page || 1)
+    const pageSize = Math.min(100, Math.max(1, request.query.pageSize || 10))
+
+    if (!q || q.trim().length === 0) {
+      return reply.status(400).send({
+        success: false,
+        error: '搜索关键词不能为空',
+        timestamp: new Date().toISOString()
+      })
     }
+
+    const result = await postsRepo.search(q.trim(), page, pageSize)
+
+    const response: PaginatedResponse<PostListItem> = {
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+      timestamp: new Date().toISOString()
+    }
+
+    return reply.send(response)
+  })
+
+  /**
+   * 点赞文章
+   * @route POST /api/posts/:slug/like
+   */
+  fastify.post('/:slug/like', {
+    schema: {
+      tags: ['Posts'],
+      summary: '点赞文章',
+      description: '为指定文章增加点赞数',
+      params: {
+        type: 'object',
+        properties: {
+          slug: { type: 'string' }
+        },
+        required: ['slug']
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            message: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        },
+        404: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    }
+  }, async (request: FastifyRequest<{ Params: { slug: string } }>, reply: FastifyReply) => {
+    const { slug } = request.params
+
+    const post = await postsRepo.findBySlug(slug)
+
+    if (!post) {
+      return reply.status(404).send({
+        success: false,
+        error: '文章不存在',
+        timestamp: new Date().toISOString()
+      })
+    }
+
+    await postsRepo.incrementLikeCount(post.id)
 
     return reply.send({
       success: true,
-      data: featuredPost,
+      message: '点赞成功',
       timestamp: new Date().toISOString()
     })
   })

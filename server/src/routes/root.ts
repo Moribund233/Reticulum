@@ -1,4 +1,5 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify'
+import { getClient } from '../db/index.js'
 import { ApiResponse, BlogStats } from '../types/index.js'
 
 /**
@@ -44,7 +45,7 @@ export default async function (fastify: FastifyInstance) {
    * 获取博客统计信息
    * @route GET /api/stats
    */
-  fastify.get('/api/stats', {
+  fastify.get('/stats', {
     schema: {
       tags: ['Health'],
       summary: '获取博客统计信息',
@@ -69,12 +70,20 @@ export default async function (fastify: FastifyInstance) {
       }
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
-    // TODO: 从数据库获取真实数据
+    const db = getClient()
+
+    const [postsResult, catsResult, tagsResult, viewsResult] = await Promise.all([
+      db.execute("SELECT COUNT(*) as count FROM posts WHERE status = 'published'"),
+      db.execute('SELECT COUNT(*) as count FROM categories'),
+      db.execute('SELECT COUNT(*) as count FROM tags'),
+      db.execute('SELECT COALESCE(SUM(view_count), 0) as total FROM posts')
+    ])
+
     const stats: BlogStats = {
-      totalPosts: 13,
-      totalCategories: 11,
-      totalTags: 6,
-      totalViews: 12580
+      totalPosts: Number(postsResult.rows[0]?.count || 0),
+      totalCategories: Number(catsResult.rows[0]?.count || 0),
+      totalTags: Number(tagsResult.rows[0]?.count || 0),
+      totalViews: Number(viewsResult.rows[0]?.total || 0)
     }
 
     return reply.send({
