@@ -1,0 +1,124 @@
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import Fastify, { FastifyInstance } from 'fastify'
+import AutoLoad from '@fastify/autoload'
+import cors from '@fastify/cors'
+import helmet from '@fastify/helmet'
+import compress from '@fastify/compress'
+import swagger from '@fastify/swagger'
+import swaggerUi from '@fastify/swagger-ui'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+
+/**
+ * 创建并配置 Fastify 应用实例
+ * @returns Fastify 实例
+ */
+export async function buildApp(): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: 'info',
+      transport: {
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+          translateTime: 'HH:MM:ss Z',
+          ignore: 'pid,hostname'
+        }
+      }
+    }
+  })
+
+  // 注册安全中间件
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
+        imgSrc: ["'self'", "data:", "https:"]
+      }
+    }
+  })
+
+  // 注册 CORS
+  await app.register(cors, {
+    origin: process.env.CORS_ORIGIN?.split(',') || ['http://localhost:5173', 'http://localhost:3000'],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
+  })
+
+  // 注册压缩
+  await app.register(compress, { global: true })
+
+  // 注册 Swagger 文档
+  await app.register(swagger, {
+    openapi: {
+      info: {
+        title: 'Reticulum Blog API',
+        description: 'Reticulum 博客后端 API 文档',
+        version: '1.0.0',
+        contact: {
+          name: 'API Support',
+          email: 'support@reticulum.com'
+        }
+      },
+      servers: [
+        { url: 'http://localhost:3000', description: '开发服务器' }
+      ],
+      tags: [
+        { name: 'Health', description: '健康检查相关' },
+        { name: 'Posts', description: '文章相关' },
+        { name: 'Categories', description: '分类相关' },
+        { name: 'Tags', description: '标签相关' },
+        { name: 'Auth', description: '认证相关' }
+      ]
+    }
+  })
+
+  await app.register(swaggerUi, {
+    routePrefix: '/documentation',
+    uiConfig: {
+      docExpansion: 'list',
+      deepLinking: false
+    }
+  })
+
+  // 自动加载插件
+  await app.register(AutoLoad, {
+    dir: join(__dirname, 'plugins'),
+    options: {}
+  })
+
+  // 自动加载路由
+  await app.register(AutoLoad, {
+    dir: join(__dirname, 'routes'),
+    options: {}
+  })
+
+  return app
+}
+
+/**
+ * 启动应用
+ */
+async function start(): Promise<void> {
+  try {
+    const app = await buildApp()
+    const port = parseInt(process.env.PORT || '3000')
+    const host = process.env.HOST || '0.0.0.0'
+
+    await app.listen({ port, host })
+    app.log.info(`🚀 Server listening on http://${host}:${port}`)
+    app.log.info(`📚 API Documentation: http://${host}:${port}/documentation`)
+  } catch (err) {
+    console.error('Error starting server:', err)
+    process.exit(1)
+  }
+}
+
+// 直接运行时启动服务器
+if (import.meta.url === `file://${process.argv[1]}`) {
+  start()
+}
