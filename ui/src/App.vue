@@ -26,6 +26,7 @@ onMounted(() => {
 @import './styles/variables.css';
 @import './styles/global.css';
 @import './styles/dark-theme.css';
+@import './styles/admin.css';
 
 /* 页面过渡动画 */
 .page-enter-active,

@@ -38,9 +38,17 @@ html.dark {
 }
 
 /* 导航栏暗色样式 */
-html.dark .navbar {
+html.dark .navbar,
+html.dark .admin-navbar,
+html.dark .login-navbar {
   background: rgba(15, 23, 42, 0.85);
   border-bottom-color: var(--border-color);
+}
+
+/* Logo 暗色适配 — 原始 SVG 是黑色，暗色背景下反转 */
+html.dark .logo-img,
+html.dark .logo-large img {
+  filter: invert(1);
 }
 
 /* 卡片暗色样式 */

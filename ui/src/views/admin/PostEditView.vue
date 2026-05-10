@@ -6,7 +6,10 @@ import { uploadImage } from '@/api/admin'
 import markdownit from 'markdown-it'
 import type MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
-import { Upload, Picture, Loading, Check, DocumentChecked } from '@element-plus/icons-vue'
+import {
+  Upload, Picture, Check,
+  ArrowLeft, EditPen, View, FolderChecked
+} from '@element-plus/icons-vue'
 import type { Category, Tag } from '@/types'
 import type { UploadRawFile } from 'element-plus'
 import { ElMessage } from 'element-plus'
@@ -57,7 +60,7 @@ const uploadingImage = ref(false)
 const coverUploading = ref(false)
 
 const previewHtml = computed(() => {
-  return form.value.content ? md.render(form.value.content) : '<p style="color: #909399;">开始编写内容...</p>'
+  return form.value.content ? md.render(form.value.content) : '<p style="color: var(--text-muted);">开始编写内容...</p>'
 })
 
 const categoryOptions = computed(() => {
@@ -127,11 +130,11 @@ async function handleSave(status?: string) {
     if (isEdit.value) {
       await updateAdminPost(route.params.id as string, payload)
       ElMessage.success('文章已更新')
-      clearDraft() // 清除草稿
+      clearDraft()
     } else {
       await createAdminPost(payload)
       ElMessage.success('文章已创建')
-      clearDraft() // 清除草稿
+      clearDraft()
       router.push('/admin/posts')
     }
   } catch (e) {
@@ -160,7 +163,6 @@ function getTagName(tagId: string) {
   return tags.value.find(t => t.id === tagId)?.name || tagId
 }
 
-// 保存草稿到 localStorage
 function saveDraft() {
   const draft = {
     ...form.value,
@@ -176,17 +178,11 @@ function saveDraft() {
   }, 2000)
 }
 
-// 加载草稿
 function loadDraft() {
   const draftJson = localStorage.getItem(DRAFT_KEY.value)
   if (draftJson) {
     try {
       const draft = JSON.parse(draftJson)
-      // 如果是编辑模式，检查草稿是否比当前文章新
-      if (isEdit.value) {
-        // 可以添加逻辑比较草稿和服务器数据的时间戳
-        // 暂时直接加载草稿
-      }
       form.value.title = draft.title || ''
       form.value.slug = draft.slug || ''
       form.value.excerpt = draft.excerpt || ''
@@ -202,30 +198,26 @@ function loadDraft() {
   }
 }
 
-// 清除草稿
 function clearDraft() {
   localStorage.removeItem(DRAFT_KEY.value)
   lastSavedAt.value = null
 }
 
-// 自动保存
 function startAutoSave() {
   autoSaveInterval = window.setInterval(() => {
     if (form.value.title || form.value.content) {
       autoSaveStatus.value = 'saving'
       saveDraft()
     }
-  }, 30000) // 每 30 秒自动保存
+  }, 30000)
 }
 
-// 手动触发保存
 function handleManualSaveDraft() {
   autoSaveStatus.value = 'saving'
   saveDraft()
   ElMessage.success('草稿已保存')
 }
 
-// 处理内容图片上传
 async function handleContentImageUpload(file: UploadRawFile) {
   if (!file.type.startsWith('image/')) {
     ElMessage.error('请上传图片文件')
@@ -238,11 +230,9 @@ async function handleContentImageUpload(file: UploadRawFile) {
 
   uploadingImage.value = true
   try {
-    // 如果是编辑模式，传入文章ID关联图片
     const postId = isEdit.value ? (route.params.id as string) : undefined
     const res = await uploadImage(file, postId)
     if (res.success) {
-      // 在光标位置插入图片
       const imageMarkdown = `\n![${file.name}](${res.data.url})\n`
       form.value.content += imageMarkdown
       ElMessage.success('图片插入成功')
@@ -257,7 +247,6 @@ async function handleContentImageUpload(file: UploadRawFile) {
   }
 }
 
-// 处理封面图片上传
 async function handleCoverImageUpload(file: UploadRawFile) {
   if (!file.type.startsWith('image/')) {
     ElMessage.error('请上传图片文件')
@@ -270,7 +259,6 @@ async function handleCoverImageUpload(file: UploadRawFile) {
 
   coverUploading.value = true
   try {
-    // 如果是编辑模式，传入文章ID关联图片
     const postId = isEdit.value ? (route.params.id as string) : undefined
     const res = await uploadImage(file, postId)
     if (res.success) {
@@ -285,10 +273,9 @@ async function handleCoverImageUpload(file: UploadRawFile) {
   } finally {
     coverUploading.value = false
   }
-  return false // 阻止默认上传行为
+  return false
 }
 
-// 格式化最后保存时间
 const lastSavedText = computed(() => {
   if (!lastSavedAt.value) return ''
   const now = new Date()
@@ -298,9 +285,12 @@ const lastSavedText = computed(() => {
   return lastSavedAt.value.toLocaleTimeString('zh-CN')
 })
 
+function goBack() {
+  router.push('/admin/posts')
+}
+
 onMounted(() => {
   loadData().then(() => {
-    // 加载数据后，尝试加载草稿（仅新建文章时）
     if (!isEdit.value) {
       loadDraft()
     }
@@ -312,7 +302,6 @@ onUnmounted(() => {
   if (autoSaveInterval) {
     clearInterval(autoSaveInterval)
   }
-  // 离开时保存一次草稿
   if (!isEdit.value && (form.value.title || form.value.content)) {
     saveDraft()
   }
@@ -321,221 +310,353 @@ onUnmounted(() => {
 
 <template>
   <div class="post-edit" v-loading="loading">
-    <div class="page-header">
+    <!-- 页面标题 -->
+    <header class="page-header">
       <div class="header-left">
-        <h2 class="page-title">{{ isEdit ? '编辑文章' : '写文章' }}</h2>
-        <div class="auto-save-status">
-          <el-tag v-if="autoSaveStatus === 'saving'" size="small" type="info">
-            <el-icon class="is-loading"><Loading /></el-icon>
-            保存中...
-          </el-tag>
-          <el-tag v-else-if="autoSaveStatus === 'saved'" size="small" type="success">
-            <el-icon><Check /></el-icon>
-            已保存
-          </el-tag>
-          <span v-else-if="lastSavedText" class="saved-time">{{ lastSavedText }}</span>
+        <button class="btn-icon" @click="goBack">
+          <el-icon :size="20"><ArrowLeft /></el-icon>
+        </button>
+        <div class="title-group">
+          <h1 class="page-title">{{ isEdit ? '编辑文章' : '写文章' }}</h1>
+          <div class="save-status">
+            <span v-if="autoSaveStatus === 'saving'" class="status-saving">
+              <span class="spinner" />
+              保存中...
+            </span>
+            <span v-else-if="autoSaveStatus === 'saved'" class="status-saved">
+              <el-icon :size="14"><Check /></el-icon>
+              已保存
+            </span>
+            <span v-else-if="lastSavedText" class="status-time">
+              {{ lastSavedText }}
+            </span>
+          </div>
         </div>
       </div>
       <div class="header-actions">
-        <el-button @click="handleManualSaveDraft" :loading="saving">
-          <el-icon><DocumentChecked /></el-icon>
+        <button class="btn-secondary" @click="handleManualSaveDraft" :disabled="saving">
+          <el-icon :size="18"><FolderChecked /></el-icon>
           保存草稿
-        </el-button>
-        <el-button type="primary" @click="handlePublish" :loading="saving">
+        </button>
+        <button class="btn-primary" @click="handlePublish" :disabled="saving">
+          <el-icon :size="18"><Check /></el-icon>
           {{ isEdit ? '更新发布' : '发布' }}
-        </el-button>
+        </button>
       </div>
-    </div>
+    </header>
 
     <div class="edit-layout">
       <!-- 左侧编辑器 -->
       <div class="edit-main">
-        <el-card shadow="never">
-          <el-form label-position="top">
-            <el-form-item label="标题">
-              <el-input
-                v-model="form.title"
-                placeholder="输入文章标题"
-                size="large"
-                clearable
-              />
-            </el-form-item>
+        <div class="editor-card">
+          <!-- 标题输入 -->
+          <div class="form-group">
+            <label class="form-label">文章标题</label>
+            <input
+              v-model="form.title"
+              type="text"
+              placeholder="输入文章标题"
+              class="title-input"
+            >
+          </div>
 
-            <el-form-item label="URL 标识">
-              <el-input
+          <!-- URL 标识 -->
+          <div class="form-group">
+            <label class="form-label">URL 标识</label>
+            <div class="slug-input-wrapper">
+              <span class="slug-prefix">/post/</span>
+              <input
                 v-model="form.slug"
+                type="text"
                 placeholder="url-slug"
-                clearable
+                class="slug-input"
                 :disabled="slugAutoGen && !isEdit"
               >
-                <template #prepend>/post/</template>
-              </el-input>
-            </el-form-item>
+            </div>
+          </div>
 
-            <el-form-item label="摘要">
-              <el-input
-                v-model="form.excerpt"
-                :rows="3"
-                type="textarea"
-                placeholder="文章摘要（选填）"
-                maxlength="300"
-                show-word-limit
+          <!-- 摘要 -->
+          <div class="form-group">
+            <label class="form-label">文章摘要</label>
+            <textarea
+              v-model="form.excerpt"
+              rows="3"
+              placeholder="文章摘要（选填），用于列表展示和 SEO"
+              class="excerpt-input"
+              maxlength="300"
+            />
+            <div class="char-count">{{ form.excerpt.length }}/300</div>
+          </div>
+
+          <!-- Markdown 编辑器 -->
+          <div class="form-group editor-group">
+            <div class="editor-header">
+              <label class="form-label">文章内容</label>
+              <div class="editor-modes">
+                <button
+                  class="mode-btn"
+                  :class="{ active: previewMode === 'edit' }"
+                  @click="previewMode = 'edit'"
+                >
+                  <el-icon :size="14"><EditPen /></el-icon>
+                  编辑
+                </button>
+                <button
+                  class="mode-btn"
+                  :class="{ active: previewMode === 'split' }"
+                  @click="previewMode = 'split'"
+                >
+                  分屏
+                </button>
+                <button
+                  class="mode-btn"
+                  :class="{ active: previewMode === 'preview' }"
+                  @click="previewMode = 'preview'"
+                >
+                  <el-icon :size="14"><View /></el-icon>
+                  预览
+                </button>
+              </div>
+            </div>
+
+            <div class="editor-toolbar">
+              <el-upload
+                action=""
+                :show-file-list="false"
+                :before-upload="handleContentImageUpload"
+                accept="image/*"
+              >
+                <button type="button" class="toolbar-btn" :disabled="uploadingImage">
+                  <el-icon :size="16"><Picture /></el-icon>
+                  插入图片
+                </button>
+              </el-upload>
+            </div>
+
+            <div class="editor-body" :class="previewMode">
+              <textarea
+                v-if="previewMode !== 'preview'"
+                v-model="form.content"
+                placeholder="使用 Markdown 编写文章内容..."
+                class="editor-textarea"
               />
-            </el-form-item>
+              <div
+                v-if="previewMode !== 'edit'"
+                class="editor-preview markdown-body"
+                v-html="previewHtml"
+              />
+            </div>
+          </div>
 
-            <!-- Markdown 编辑器 -->
-            <el-form-item label="内容">
-              <div class="editor-toolbar">
-                <el-radio-group v-model="previewMode" size="small">
-                  <el-radio-button value="edit">编辑</el-radio-button>
-                  <el-radio-button value="split">分屏</el-radio-button>
-                  <el-radio-button value="preview">预览</el-radio-button>
-                </el-radio-group>
-                <el-upload
-                  class="content-image-upload"
-                  action=""
-                  :show-file-list="false"
-                  :before-upload="handleContentImageUpload"
-                  accept="image/*"
-                >
-                  <el-button size="small" :loading="uploadingImage">
-                    <el-icon><Picture /></el-icon>
-                    插入图片
-                  </el-button>
-                </el-upload>
-              </div>
-
-              <div class="editor-body" :class="previewMode">
-                <el-input
-                  v-if="previewMode !== 'preview'"
-                  v-model="form.content"
-                  type="textarea"
-                  :rows="20"
-                  placeholder="使用 Markdown 编写文章内容..."
-                  class="editor-textarea"
-                />
-                <div
-                  v-if="previewMode !== 'edit'"
-                  class="editor-preview markdown-body"
-                  v-html="previewHtml"
-                />
-              </div>
-            </el-form-item>
-
-            <el-form-item label="封面图片">
-              <div class="cover-upload-wrapper">
-                <el-input
-                  v-model="form.coverImage"
-                  placeholder="封面图片 URL（选填）"
-                  clearable
-                >
-                  <template #append>
-                    <el-upload
-                      action=""
-                      :show-file-list="false"
-                      :before-upload="handleCoverImageUpload"
-                      accept="image/*"
-                    >
-                      <el-button :loading="coverUploading">
-                        <el-icon><Upload /></el-icon>
-                      </el-button>
-                    </el-upload>
-                  </template>
-                </el-input>
-              </div>
-              <div v-if="form.coverImage" class="cover-preview">
-                <img :src="form.coverImage" alt="封面预览" />
-              </div>
-            </el-form-item>
-          </el-form>
-        </el-card>
+          <!-- 封面图片 -->
+          <div class="form-group">
+            <label class="form-label">封面图片</label>
+            <div class="cover-input-wrapper">
+              <input
+                v-model="form.coverImage"
+                type="text"
+                placeholder="封面图片 URL（选填）"
+                class="cover-input"
+              >
+              <el-upload
+                action=""
+                :show-file-list="false"
+                :before-upload="handleCoverImageUpload"
+                accept="image/*"
+              >
+                <button type="button" class="btn-icon" :disabled="coverUploading">
+                  <el-icon :size="18"><Upload /></el-icon>
+                </button>
+              </el-upload>
+            </div>
+            <div v-if="form.coverImage" class="cover-preview">
+              <img :src="form.coverImage" alt="封面预览">
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 右侧属性面板 -->
-      <div class="edit-sidebar">
-        <el-card shadow="never">
-          <template #header>发布设置</template>
-          <el-form label-position="top">
-            <el-form-item label="分类">
-              <el-select
-                v-model="form.categoryId"
-                placeholder="选择分类"
-                clearable
-                style="width: 100%"
-              >
-                <el-option
-                  v-for="cat in categoryOptions"
-                  :key="cat.value"
-                  :label="cat.label"
-                  :value="cat.value"
-                />
-              </el-select>
-            </el-form-item>
+      <aside class="edit-sidebar">
+        <div class="sidebar-card">
+          <h3 class="sidebar-title">发布设置</h3>
 
-            <el-form-item label="标签">
-              <div class="tag-selector">
-                <el-select
-                  placeholder="添加标签..."
-                  clearable
-                  style="width: 100%"
-                  @change="insertTag"
-                  value-key="id"
-                >
-                  <el-option
-                    v-for="tag in tags"
-                    :key="tag.id"
-                    :label="tag.name"
-                    :value="tag.id"
-                  />
-                </el-select>
-                <div class="selected-tags" v-if="form.tagIds.length > 0">
-                  <el-tag
-                    v-for="tagId in form.tagIds"
-                    :key="tagId"
-                    closable
-                    size="small"
-                    @close="removeTag(tagId)"
-                  >
-                    {{ getTagName(tagId) }}
-                  </el-tag>
-                </div>
-              </div>
-            </el-form-item>
-          </el-form>
-        </el-card>
-      </div>
+          <div class="form-group">
+            <label class="form-label">分类</label>
+            <select v-model="form.categoryId" class="form-select">
+              <option value="">选择分类</option>
+              <option v-for="cat in categoryOptions" :key="cat.value" :value="cat.value">
+                {{ cat.label }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">标签</label>
+            <select class="form-select" @change="(e) => insertTag((e.target as HTMLSelectElement).value)">
+              <option value="">添加标签...</option>
+              <option v-for="tag in tags" :key="tag.id" :value="tag.id">
+                {{ tag.name }}
+              </option>
+            </select>
+            <div v-if="form.tagIds.length > 0" class="selected-tags">
+              <span
+                v-for="tagId in form.tagIds"
+                :key="tagId"
+                class="tag-item"
+              >
+                {{ getTagName(tagId) }}
+                <button class="tag-remove" @click="removeTag(tagId)">×</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
 .post-edit {
-  max-width: 1400px;
+  max-width: 100%;
 }
 
+/* 页面标题 */
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-xl);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.btn-icon:hover {
+  background: var(--bg-tertiary);
+  color: var(--primary-color);
+}
+
+.title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
 .page-title {
   font-size: 1.5rem;
-  font-weight: 600;
   margin: 0;
-  color: var(--el-text-color-primary);
+}
+
+.save-status {
+  font-size: 0.85rem;
+}
+
+.status-saving {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-muted);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.status-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: #10b981;
+}
+
+.status-time {
+  color: var(--text-muted);
 }
 
 .header-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-sm);
 }
 
+.btn-primary,
+.btn-secondary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: 44px;
+  padding: 0 var(--space-lg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 107, 255, 0.3);
+}
+
+.btn-secondary {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 编辑布局 */
 .edit-layout {
   display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 20px;
+  grid-template-columns: 1fr 320px;
+  gap: var(--space-xl);
   align-items: start;
 }
 
@@ -543,89 +664,234 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-.edit-sidebar {
-  position: sticky;
-  top: 80px;
+.editor-card {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  padding: var(--space-xl);
 }
 
-.editor-toolbar {
-  margin-bottom: 8px;
+/* 表单样式 */
+.form-group {
+  margin-bottom: var(--space-lg);
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.title-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.title-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.title-input::placeholder {
+  color: var(--text-muted);
+}
+
+.slug-input-wrapper {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  transition: all var(--transition-fast);
 }
 
-.content-image-upload {
-  display: inline-block;
+.slug-input-wrapper:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
 }
 
-.cover-upload-wrapper :deep(.el-input-group__append) {
-  padding: 0;
+.slug-prefix {
+  padding: 0 var(--space-sm) 0 var(--space-md);
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-family: monospace;
 }
 
-.cover-upload-wrapper :deep(.el-input-group__append .el-button) {
+.slug-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 var(--space-md) 0 0;
   border: none;
-  margin: 0;
-  padding: 0 15px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-family: monospace;
 }
 
-.auto-save-status {
-  margin-left: 12px;
-  display: inline-flex;
-  align-items: center;
+.slug-input:focus {
+  outline: none;
 }
 
-.saved-time {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+.excerpt-input {
+  width: 100%;
+  padding: var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  resize: vertical;
+  transition: all var(--transition-fast);
 }
 
-.header-left {
-  display: flex;
-  align-items: center;
+.excerpt-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
 }
 
-.editor-body {
-  border: 1px solid var(--el-border-color, #dcdfe6);
-  border-radius: 4px;
+.char-count {
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* 编辑器 */
+.editor-group {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
-.editor-body.split {
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.editor-modes {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mode-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.mode-btn.active {
+  background: var(--primary-light);
+  color: var(--primary-color);
+}
+
+.editor-toolbar {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.toolbar-btn:hover:not(:disabled) {
+  background: var(--primary-light);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.toolbar-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editor-body {
   display: grid;
+  min-height: 500px;
+}
+
+.editor-body.edit {
+  grid-template-columns: 1fr;
+}
+
+.editor-body.split {
   grid-template-columns: 1fr 1fr;
 }
 
-.editor-body.edit .editor-preview {
-  display: none;
+.editor-body.preview {
+  grid-template-columns: 1fr;
 }
 
-.editor-body.preview .editor-textarea {
-  display: none;
-}
-
-.editor-textarea :deep(.el-textarea__inner) {
+.editor-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+  padding: var(--space-md);
   border: none;
-  border-radius: 0;
-  font-family: 'SF Mono', 'Fira Code', monospace;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
   font-size: 0.9rem;
   line-height: 1.7;
-  resize: vertical;
+  resize: none;
+  outline: none;
 }
 
 .editor-preview {
-  padding: 16px;
-  min-height: 500px;
-  max-height: 700px;
+  padding: var(--space-lg);
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
   overflow-y: auto;
-  border-left: 1px solid var(--el-border-color, #dcdfe6);
-  background: #fff;
+  max-height: 600px;
 }
 
-.editor-body.edit .editor-preview {
-  display: none;
-}
-
+.editor-body.edit .editor-preview,
 .editor-body.preview .editor-textarea {
   display: none;
 }
@@ -634,30 +900,125 @@ onUnmounted(() => {
   border-left: none;
 }
 
+/* 封面图片 */
+.cover-input-wrapper {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.cover-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: all var(--transition-fast);
+}
+
+.cover-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
 .cover-preview {
-  margin-top: 8px;
+  margin-top: var(--space-md);
 }
 
 .cover-preview img {
   max-width: 100%;
   max-height: 200px;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   object-fit: cover;
+  border: 1px solid var(--border-color);
 }
 
-.tag-selector {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* 侧边栏 */
+.edit-sidebar {
+  position: sticky;
+  top: 88px;
+}
+
+.sidebar-card {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  padding: var(--space-lg);
+}
+
+.sidebar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.form-select {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light);
 }
 
 .selected-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
 }
 
-@media (max-width: 900px) {
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 4px 10px;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.tag-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primary-color);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tag-remove:hover {
+  background: var(--primary-color);
+  color: white;
+}
+
+/* 响应式 */
+@media (max-width: 1024px) {
   .edit-layout {
     grid-template-columns: 1fr;
   }
@@ -668,6 +1029,32 @@ onUnmounted(() => {
 
   .editor-body.split {
     grid-template-columns: 1fr;
+  }
+
+  .editor-preview {
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .editor-card {
+    padding: var(--space-lg);
   }
 }
 </style>

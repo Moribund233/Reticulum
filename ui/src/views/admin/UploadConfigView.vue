@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Setting, Refresh, InfoFilled } from '@element-plus/icons-vue'
+import { Refresh, InfoFilled, Picture, Check } from '@element-plus/icons-vue'
 import { getAdminUploadConfig, updateAdminUploadConfig, type UploadConfig } from '@/api/admin'
 
 // 加载状态
@@ -22,13 +22,13 @@ const originalForm = ref<UploadConfig | null>(null)
 
 // 允许的图片类型选项
 const imageTypeOptions = [
-  { label: 'JPEG', value: 'image/jpeg' },
-  { label: 'PNG', value: 'image/png' },
-  { label: 'GIF', value: 'image/gif' },
-  { label: 'WebP', value: 'image/webp' },
-  { label: 'SVG', value: 'image/svg+xml' },
-  { label: 'BMP', value: 'image/bmp' },
-  { label: 'TIFF', value: 'image/tiff' }
+  { label: 'JPEG', value: 'image/jpeg', icon: '🖼️' },
+  { label: 'PNG', value: 'image/png', icon: '🎨' },
+  { label: 'GIF', value: 'image/gif', icon: '🎬' },
+  { label: 'WebP', value: 'image/webp', icon: '⚡' },
+  { label: 'SVG', value: 'image/svg+xml', icon: '📐' },
+  { label: 'BMP', value: 'image/bmp', icon: '📷' },
+  { label: 'TIFF', value: 'image/tiff', icon: '📄' }
 ]
 
 // 表单引用
@@ -146,225 +146,546 @@ onMounted(() => {
 <template>
   <div class="upload-config">
     <!-- 页面标题 -->
-    <div class="page-header">
-      <h2 class="page-title">
-        <el-icon><Setting /></el-icon>
-        上传配置管理
-      </h2>
-      <div class="header-actions">
-        <el-button :icon="Refresh" @click="handleRefresh" :loading="loading">
-          刷新
-        </el-button>
-        <el-button @click="handleReset" :loading="saving">
-          重置默认
-        </el-button>
-        <el-button type="primary" :icon="Setting" :loading="saving" @click="handleSave">
-          保存配置
-        </el-button>
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">上传配置</h1>
+        <p class="page-subtitle">管理图片上传设置和限制</p>
       </div>
-    </div>
+      <div class="header-actions">
+        <button class="btn-secondary" @click="handleRefresh" :disabled="loading">
+          <el-icon><Refresh /></el-icon>
+          刷新
+        </button>
+        <button class="btn-secondary" @click="handleReset" :disabled="saving">
+          重置默认
+        </button>
+        <button class="btn-primary" @click="handleSave" :disabled="saving">
+          <el-icon v-if="saving" class="is-loading"><Loading /></el-icon>
+          <el-icon v-else><Check /></el-icon>
+          {{ saving ? '保存中...' : '保存配置' }}
+        </button>
+      </div>
+    </header>
 
-    <!-- 配置表单 -->
-    <el-card v-loading="loading" class="config-card">
-      <el-alert
-        title="上传配置说明"
-        type="info"
-        :closable="false"
-        show-icon
-        class="config-alert"
-      >
-        <p>这些配置将影响图片上传的行为和限制。修改后即时生效。</p>
-      </el-alert>
-
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-position="top"
-        class="config-form"
-      >
-        <!-- 允许的图片类型 -->
-        <el-form-item label="允许的图片类型">
-          <el-checkbox-group v-model="form.allowedTypes">
-            <el-checkbox
-              v-for="option in imageTypeOptions"
-              :key="option.value"
-              :label="option.value"
-            >
-              {{ option.label }}
-            </el-checkbox>
-          </el-checkbox-group>
-          <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
-            <span>选中允许上传的图片格式，未选中的类型将被拒绝上传</span>
+    <div class="config-grid">
+      <!-- 配置表单 -->
+      <div class="config-main">
+        <el-form
+          ref="formRef"
+          :model="form"
+          :rules="rules"
+          label-position="top"
+          class="config-form"
+          v-loading="loading"
+        >
+          <!-- 允许的图片类型 -->
+          <div class="form-section">
+            <h3 class="section-title">
+              <el-icon><Picture /></el-icon>
+              允许的图片类型
+            </h3>
+            <p class="section-desc">选中允许上传的图片格式，未选中的类型将被拒绝上传</p>
+            <div class="type-grid">
+              <label
+                v-for="option in imageTypeOptions"
+                :key="option.value"
+                class="type-checkbox"
+                :class="{ checked: form.allowedTypes.includes(option.value) }"
+              >
+                <input
+                  type="checkbox"
+                  :value="option.value"
+                  v-model="form.allowedTypes"
+                  class="checkbox-input"
+                />
+                <span class="checkbox-icon">{{ option.icon }}</span>
+                <span class="checkbox-label">{{ option.label }}</span>
+                <el-icon v-if="form.allowedTypes.includes(option.value)" class="check-icon">
+                  <Check />
+                </el-icon>
+              </label>
+            </div>
           </div>
-        </el-form-item>
 
-        <!-- 最大文件大小 -->
-        <el-form-item label="最大文件大小 (MB)" prop="maxFileSizeMB">
-          <el-slider
-            v-model="form.maxFileSizeMB"
-            :min="1"
-            :max="100"
-            :step="1"
-            show-input
-          />
-          <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
-            <span>单个文件的最大允许大小，范围 1-100 MB</span>
+          <!-- 最大文件大小 -->
+          <div class="form-section">
+            <h3 class="section-title">最大文件大小</h3>
+            <p class="section-desc">单个文件的最大允许大小，范围 1-100 MB</p>
+            <div class="slider-wrapper">
+              <el-slider
+                v-model="form.maxFileSizeMB"
+                :min="1"
+                :max="100"
+                :step="1"
+                show-input
+              />
+              <span class="slider-value">{{ form.maxFileSizeMB }} MB</span>
+            </div>
           </div>
-        </el-form-item>
 
-        <!-- 默认图片 URL -->
-        <el-form-item label="默认图片 URL" prop="defaultImageUrl">
-          <el-input
-            v-model="form.defaultImageUrl"
-            placeholder="https://example.com/default-image.jpg"
-            clearable
-          />
-          <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
-            <span>当文章没有封面图时显示的默认图片，需要是有效的 HTTP/HTTPS URL</span>
+          <!-- 图片 URL 设置 -->
+          <div class="form-section">
+            <h3 class="section-title">图片 URL 设置</h3>
+            <el-form-item label="默认图片 URL" prop="defaultImageUrl">
+              <el-input
+                v-model="form.defaultImageUrl"
+                placeholder="https://example.com/default-image.jpg"
+                clearable
+              />
+              <p class="field-hint">当文章没有封面图时显示的默认图片</p>
+            </el-form-item>
+            <el-form-item label="图片基础 URL" prop="imageBaseUrl">
+              <el-input
+                v-model="form.imageBaseUrl"
+                placeholder="/uploads/images"
+                clearable
+              />
+              <p class="field-hint">上传图片的访问路径前缀，通常不需要修改</p>
+            </el-form-item>
           </div>
-        </el-form-item>
 
-        <!-- 图片基础 URL -->
-        <el-form-item label="图片基础 URL" prop="imageBaseUrl">
-          <el-input
-            v-model="form.imageBaseUrl"
-            placeholder="/uploads/images"
-            clearable
-          />
-          <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
-            <span>上传图片的访问路径前缀，通常不需要修改</span>
+          <!-- 本地存储开关 -->
+          <div class="form-section">
+            <h3 class="section-title">存储设置</h3>
+            <div class="toggle-wrapper">
+              <div class="toggle-info">
+                <span class="toggle-label">本地存储</span>
+                <span class="toggle-desc">关闭后将禁用本地图片上传功能</span>
+              </div>
+              <el-switch
+                v-model="form.enableLocalStorage"
+                active-text="开启"
+                inactive-text="关闭"
+                size="large"
+              />
+            </div>
           </div>
-        </el-form-item>
+        </el-form>
+      </div>
 
-        <!-- 本地存储开关 -->
-        <el-form-item label="本地存储">
-          <el-switch
-            v-model="form.enableLocalStorage"
-            active-text="开启"
-            inactive-text="关闭"
-          />
-          <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
-            <span>关闭后将禁用本地图片上传功能（仅影响新上传，已有图片仍可访问）</span>
+      <!-- 预览卡片 -->
+      <div class="config-sidebar">
+        <div class="preview-card">
+          <h3 class="preview-title">当前配置预览</h3>
+          <div class="preview-content">
+            <div class="preview-item">
+              <span class="preview-label">允许类型</span>
+              <div class="preview-types">
+                <span
+                  v-for="type in form.allowedTypes"
+                  :key="type"
+                  class="type-tag"
+                >
+                  {{ type.replace('image/', '').toUpperCase() }}
+                </span>
+              </div>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">最大文件大小</span>
+              <span class="preview-value">{{ form.maxFileSizeMB }} MB</span>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">图片基础 URL</span>
+              <code class="preview-code">{{ form.imageBaseUrl }}</code>
+            </div>
+            <div class="preview-item">
+              <span class="preview-label">本地存储</span>
+              <span
+                class="preview-status"
+                :class="form.enableLocalStorage ? 'enabled' : 'disabled'"
+              >
+                {{ form.enableLocalStorage ? '已开启' : '已关闭' }}
+              </span>
+            </div>
           </div>
-        </el-form-item>
-      </el-form>
-    </el-card>
+        </div>
 
-    <!-- 当前配置预览 -->
-    <el-card class="preview-card">
-      <template #header>
-        <span>当前配置预览</span>
-      </template>
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="允许类型">
-          {{ form.allowedTypes.map(t => t.replace('image/', '').toUpperCase()).join(', ') }}
-        </el-descriptions-item>
-        <el-descriptions-item label="最大文件大小">
-          {{ form.maxFileSizeMB }} MB
-        </el-descriptions-item>
-        <el-descriptions-item label="默认图片" :span="2">
+        <div class="preview-card image-preview">
+          <h3 class="preview-title">默认图片预览</h3>
           <el-image
             :src="form.defaultImageUrl"
-            style="width: 200px; height: 120px; border-radius: 4px"
+            class="default-image"
             fit="cover"
           >
             <template #error>
               <div class="image-error">
-                <el-icon><InfoFilled /></el-icon>
+                <el-icon :size="32"><InfoFilled /></el-icon>
                 <span>图片加载失败</span>
               </div>
             </template>
           </el-image>
-        </el-descriptions-item>
-        <el-descriptions-item label="图片基础 URL">
-          {{ form.imageBaseUrl }}
-        </el-descriptions-item>
-        <el-descriptions-item label="本地存储">
-          <el-tag :type="form.enableLocalStorage ? 'success' : 'danger'">
-            {{ form.enableLocalStorage ? '开启' : '关闭' }}
-          </el-tag>
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-card>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .upload-config {
-  padding: var(--space-lg);
+  max-width: 1200px;
 }
 
 .page-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: var(--space-lg);
+  justify-content: space-between;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .page-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  font-size: 1.5rem;
-  color: var(--text-primary);
+  font-size: 1.875rem;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-size: 1rem;
 }
 
 .header-actions {
   display: flex;
-  gap: var(--space-sm);
+  gap: 12px;
 }
 
-.config-card {
-  margin-bottom: var(--space-lg);
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.config-alert {
-  margin-bottom: var(--space-lg);
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
 }
 
-.config-form {
-  max-width: 800px;
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-color-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.form-tip {
+.btn-secondary {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 24px;
+}
+
+.config-main {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.form-section {
+  margin-bottom: 32px;
+}
+
+.form-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-xs);
+  gap: 10px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 8px 0;
+}
+
+.section-desc {
+  font-size: 0.9rem;
   color: var(--text-secondary);
+  margin: 0 0 16px 0;
+}
+
+.type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.type-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.type-checkbox:hover {
+  background: var(--bg-tertiary);
+}
+
+.type-checkbox.checked {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: var(--primary-color);
+}
+
+.checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.checkbox-icon {
+  font-size: 1.2rem;
+}
+
+.checkbox-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.check-icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--primary-color);
+  font-size: 0.8rem;
+}
+
+.slider-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+}
+
+.slider-wrapper :deep(.el-slider) {
+  flex: 1;
+}
+
+.slider-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  min-width: 60px;
+  text-align: right;
+}
+
+.field-hint {
   font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 8px 0 0 0;
+}
+
+.toggle-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+}
+
+.toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toggle-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.toggle-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.config-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .preview-card {
-  margin-top: var(--space-lg);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.preview-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.preview-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preview-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.preview-value {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.preview-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.type-tag {
+  padding: 4px 10px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.preview-code {
+  font-family: 'SF Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.preview-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  width: fit-content;
+}
+
+.preview-status.enabled {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.preview-status.disabled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.image-preview .default-image {
+  width: 100%;
+  height: 200px;
+  border-radius: 10px;
 }
 
 .image-error {
+  width: 100%;
+  height: 200px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
   background: var(--bg-secondary);
+  border-radius: 10px;
   color: var(--text-secondary);
-  gap: var(--space-xs);
+  gap: 8px;
 }
 
-:deep(.el-checkbox-group) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+:deep(.el-form-item__label) {
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
-:deep(.el-slider) {
-  width: 100%;
+@media (max-width: 1024px) {
+  .config-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .config-sidebar {
+    flex-direction: row;
+  }
+
+  .preview-card {
+    flex: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .type-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .config-sidebar {
+    flex-direction: column;
+  }
+
+  .toggle-wrapper {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
 }
 </style>

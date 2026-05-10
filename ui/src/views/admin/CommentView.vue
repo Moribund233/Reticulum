@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { getAdminComments, approveComment, deleteComment } from '@/api/admin'
-import { Delete, Check, Close } from '@element-plus/icons-vue'
+import { Delete, Check, Close, ChatDotRound } from '@element-plus/icons-vue'
 import type { Comment } from '@/types'
 
 const comments = ref<Comment[]>([])
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
-const pageSize = ref(20)
+const pageSize = ref(10)
 const filterMode = ref<'all' | 'approved' | 'pending'>('pending')
 
 async function loadData() {
@@ -66,8 +66,8 @@ function confirmDelete(comment: Comment) {
   ).then(() => handleDelete(comment.id)).catch(() => {})
 }
 
-function handleFilterChange(val: string | number | boolean | undefined) {
-  filterMode.value = (val as string) as 'all' | 'approved' | 'pending'
+function handleFilterChange(val: 'all' | 'approved' | 'pending') {
+  filterMode.value = val
   page.value = 1
   loadData()
 }
@@ -82,73 +82,103 @@ onMounted(loadData)
 
 <template>
   <div class="comment-mgmt">
-    <div class="page-header">
-      <h2 class="page-title">评论管理</h2>
+    <!-- 页面标题 -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">评论管理</h1>
+        <p class="page-subtitle">审核和管理用户评论</p>
+      </div>
+    </header>
+
+    <!-- 筛选标签 -->
+    <div class="filter-tabs">
+      <button
+        class="filter-tab"
+        :class="{ active: filterMode === 'pending' }"
+        @click="handleFilterChange('pending')"
+      >
+        <el-icon><ChatDotRound /></el-icon>
+        待审核
+        <span v-if="filterMode === 'pending'" class="tab-badge">{{ total }}</span>
+      </button>
+      <button
+        class="filter-tab"
+        :class="{ active: filterMode === 'approved' }"
+        @click="handleFilterChange('approved')"
+      >
+        <el-icon><Check /></el-icon>
+        已通过
+      </button>
+      <button
+        class="filter-tab"
+        :class="{ active: filterMode === 'all' }"
+        @click="handleFilterChange('all')"
+      >
+        全部评论
+      </button>
     </div>
 
-    <el-card shadow="never" class="filter-bar">
-      <el-radio-group :model-value="filterMode" @change="handleFilterChange">
-        <el-radio-button value="pending">待审核 ({{ total }})</el-radio-button>
-        <el-radio-button value="approved">已通过</el-radio-button>
-        <el-radio-button value="all">全部</el-radio-button>
-      </el-radio-group>
-    </el-card>
-
-    <el-card shadow="never" v-loading="loading">
+    <!-- 评论列表 -->
+    <div class="comments-container" v-loading="loading">
       <div v-if="comments.length === 0 && !loading" class="empty-state">
-        <el-empty description="暂无评论" />
+        <el-empty :description="filterMode === 'pending' ? '暂无待审核评论' : '暂无评论'" />
       </div>
 
-      <div v-for="comment in comments" :key="comment.id" class="comment-item">
-        <div class="comment-header">
-          <div class="comment-author">
-            <el-avatar :size="32">{{ comment.authorName.charAt(0).toUpperCase() }}</el-avatar>
-            <div class="author-info">
-              <strong>{{ comment.authorName }}</strong>
-              <span class="comment-email">{{ comment.authorEmail }}</span>
+      <div v-else class="comments-list">
+        <div
+          v-for="comment in comments"
+          :key="comment.id"
+          class="comment-card"
+          :class="{ 'pending': !comment.isApproved }"
+        >
+          <div class="comment-header">
+            <div class="comment-author">
+              <div class="author-avatar">
+                {{ comment.authorName.charAt(0).toUpperCase() }}
+              </div>
+              <div class="author-info">
+                <span class="author-name">{{ comment.authorName }}</span>
+                <span class="author-email">{{ comment.authorEmail }}</span>
+              </div>
+            </div>
+            <div class="comment-meta">
+              <span v-if="!comment.isApproved" class="status-badge pending">待审核</span>
+              <span v-else class="status-badge approved">已通过</span>
+              <span class="comment-time">{{ new Date(comment.createdAt).toLocaleString('zh-CN') }}</span>
             </div>
           </div>
-          <div class="comment-meta">
-            <span class="comment-post" v-if="comment.post">
-              on <router-link :to="`/post/${comment.post.slug}`" target="_blank">
+
+          <div class="comment-content">
+            <p class="comment-text">{{ comment.content }}</p>
+            <div v-if="comment.post" class="comment-post">
+              <span>评论文章：</span>
+              <router-link :to="`/post/${comment.post.slug}`" target="_blank" class="post-link">
                 {{ comment.post.title }}
               </router-link>
-            </span>
-            <span class="comment-time">{{ new Date(comment.createdAt).toLocaleString('zh-CN') }}</span>
+            </div>
           </div>
-        </div>
-        <div class="comment-body">
-          {{ comment.content }}
-        </div>
-        <div class="comment-actions">
-          <el-button
-            v-if="!comment.isApproved"
-            type="success"
-            size="small"
-            @click="handleApprove(comment.id)"
-          >
-            <el-icon><Check /></el-icon> 通过
-          </el-button>
-          <el-button
-            v-if="!comment.isApproved"
-            type="warning"
-            size="small"
-            @click="handleReject(comment.id)"
-          >
-            <el-icon><Close /></el-icon> 拒绝
-          </el-button>
-          <el-button
-            type="danger"
-            size="small"
-            text
-            @click="confirmDelete(comment)"
-          >
-            <el-icon><Delete /></el-icon> 删除
-          </el-button>
+
+          <div class="comment-actions">
+            <template v-if="!comment.isApproved">
+              <button class="btn-approve" @click="handleApprove(comment.id)">
+                <el-icon><Check /></el-icon>
+                通过
+              </button>
+              <button class="btn-reject" @click="handleReject(comment.id)">
+                <el-icon><Close /></el-icon>
+                拒绝
+              </button>
+            </template>
+            <button class="btn-delete" @click="confirmDelete(comment)">
+              <el-icon><Delete /></el-icon>
+              删除
+            </button>
+          </div>
         </div>
       </div>
 
-      <div class="pagination-wrap" v-if="total > pageSize">
+      <!-- 分页 -->
+      <div v-if="total > pageSize" class="pagination-wrapper">
         <el-pagination
           v-model:current-page="page"
           :page-size="pageSize"
@@ -157,7 +187,7 @@ onMounted(loadData)
           @current-change="handlePageChange"
         />
       </div>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -167,45 +197,126 @@ onMounted(loadData)
 }
 
 .page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .page-title {
-  font-size: 1.5rem;
+  font-size: 1.875rem;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-size: 1rem;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 4px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.filter-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filter-tab:hover {
+  color: var(--text-primary);
+}
+
+.filter-tab.active {
+  background: var(--card-bg);
+  color: var(--primary-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: var(--primary-color);
+  color: white;
+  font-size: 0.75rem;
   font-weight: 600;
-  margin: 0;
-  color: var(--el-text-color-primary);
+  border-radius: 10px;
 }
 
-.filter-bar {
-  margin-bottom: 16px;
+.comments-container {
+  min-height: 400px;
 }
 
-.comment-item {
-  padding: 16px 0;
-  border-bottom: 1px solid var(--el-border-color-light, #e4e7ed);
+.empty-state {
+  padding: 80px 0;
 }
 
-.comment-item:last-child {
-  border-bottom: none;
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.comment-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.comment-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.comment-card.pending {
+  border-left: 3px solid #f59e0b;
 }
 
 .comment-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
 }
 
 .comment-author {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.author-avatar {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-color-dark) 100%);
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 50%;
 }
 
 .author-info {
@@ -213,50 +324,152 @@ onMounted(loadData)
   flex-direction: column;
 }
 
-.comment-email {
-  font-size: 0.8rem;
-  color: var(--el-text-color-secondary, #909399);
+.author-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.author-email {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
 .comment-meta {
   display: flex;
-  gap: 12px;
   align-items: center;
+  gap: 12px;
+}
+
+.status-badge {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 20px;
+}
+
+.status-badge.pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-badge.approved {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.comment-time {
   font-size: 0.85rem;
-  color: var(--el-text-color-secondary, #909399);
-  flex-wrap: wrap;
+  color: var(--text-tertiary);
 }
 
-.comment-post a {
-  color: var(--el-color-primary, #409eff);
-  text-decoration: none;
+.comment-content {
+  margin-bottom: 16px;
 }
 
-.comment-body {
-  padding-left: 42px;
+.comment-text {
   font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--el-text-color-primary, #303133);
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin: 0 0 12px 0;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.comment-post {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.post-link {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.post-link:hover {
+  text-decoration: underline;
 }
 
 .comment-actions {
   display: flex;
   gap: 8px;
-  margin-top: 8px;
-  padding-left: 42px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
 }
 
-.empty-state {
-  padding: 40px 0;
+.comment-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.pagination-wrap {
+.btn-approve {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.btn-approve:hover {
+  background: #a7f3d0;
+}
+
+.btn-reject {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.btn-reject:hover {
+  background: #fecaca;
+}
+
+.btn-delete {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  margin-left: auto;
+}
+
+.btn-delete:hover {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.pagination-wrapper {
   display: flex;
   justify-content: center;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--el-border-color-light, #e4e7ed);
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 768px) {
+  .filter-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .comment-header {
+    flex-direction: column;
+  }
+
+  .comment-meta {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .comment-actions {
+    flex-wrap: wrap;
+  }
+
+  .btn-delete {
+    margin-left: 0;
+  }
 }
 </style>

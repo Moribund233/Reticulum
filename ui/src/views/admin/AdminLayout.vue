@@ -2,15 +2,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useTheme } from '@/composables/useTheme'
 import {
   Monitor, Document, Collection, PriceTag,
-  ChatDotSquare, Setting, Expand, Fold, Download, FolderOpened, Picture, Upload
+  ChatDotSquare, Fold, Expand, Download, FolderOpened, Picture, Upload,
+  Sunny, Moon, ArrowLeft, User
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-const isCollapsed = ref(false)
+const { isDark, toggleTheme } = useTheme()
+const mobileMenuOpen = ref(false)
 
 interface MenuItem {
   path: string
@@ -36,9 +39,20 @@ const activeMenu = computed(() => {
   return '/' + path.split('/').slice(0, 3).join('/')
 })
 
-function handleMenuSelect(index: string) {
-  router.push(index)
-}
+const pageTitle = computed(() => {
+  const titles: Record<string, string> = {
+    '/admin': '仪表盘',
+    '/admin/posts': '文章管理',
+    '/admin/categories': '分类管理',
+    '/admin/tags': '标签管理',
+    '/admin/comments': '评论管理',
+    '/admin/series': '系列管理',
+    '/admin/images': '图片管理',
+    '/admin/upload-config': '上传配置',
+    '/admin/export': '数据导出',
+  }
+  return titles[route.path] || '管理后台'
+})
 
 function handleLogout() {
   auth.logout()
@@ -58,79 +72,84 @@ onMounted(async () => {
 
 <template>
   <div class="admin-layout">
-    <!-- 侧边栏 -->
-    <el-menu
-      :default-active="activeMenu"
-      :collapse="isCollapsed"
-      :collapse-transition="false"
-      class="admin-sidebar"
-      router
-      @select="handleMenuSelect"
-    >
-      <div class="sidebar-header">
-        <div v-if="!isCollapsed" class="sidebar-brand">
-          <img src="/favicon.svg" alt="Reticulum" class="brand-img">
-          <span>Reticulum</span>
+    <!-- 顶部导航栏 - 与前台风格一致 -->
+    <nav class="admin-navbar">
+      <div class="navbar-container">
+        <div class="nav-left">
+          <button class="menu-toggle" @click="mobileMenuOpen = !mobileMenuOpen">
+            <el-icon :size="20">
+              <Fold v-if="mobileMenuOpen" />
+              <Expand v-else />
+            </el-icon>
+          </button>
+          <router-link to="/admin" class="logo">
+            <img src="/favicon.svg" alt="Reticulum" class="logo-img">
+            <span>Reticulum</span>
+          </router-link>
+          <span class="page-title">{{ pageTitle }}</span>
         </div>
-        <div v-else class="sidebar-brand-collapsed">
-          <img src="/favicon.svg" alt="Reticulum" class="brand-img-small">
-        </div>
-      </div>
-
-      <el-menu-item
-        v-for="item in menuItems"
-        :key="item.path"
-        :index="item.path"
-      >
-        <el-icon><component :is="item.icon" /></el-icon>
-        <template #title>{{ item.name }}</template>
-      </el-menu-item>
-
-      <!-- 底部区域 -->
-      <div class="sidebar-footer">
-        <el-menu-item index="/">
-          <el-icon><Setting /></el-icon>
-          <template #title>返回前台</template>
-        </el-menu-item>
-      </div>
-    </el-menu>
-
-    <!-- 主内容区 -->
-    <div class="admin-main" :class="{ collapsed: isCollapsed }">
-      <!-- 顶栏 -->
-      <header class="admin-header">
-        <div class="header-left">
-          <el-button
-            :icon="isCollapsed ? Expand : Fold"
-            text
-            @click="isCollapsed = !isCollapsed"
-          />
-          <el-breadcrumb>
-            <el-breadcrumb-item :to="{ path: '/admin' }">管理后台</el-breadcrumb-item>
-            <el-breadcrumb-item v-if="route.meta?.title">
-              {{ route.meta.title as string }}
-            </el-breadcrumb-item>
-          </el-breadcrumb>
-        </div>
-        <div class="header-right">
-          <el-button text @click="goBackToSite">返回前台</el-button>
+        <div class="nav-right">
+          <button class="nav-icon-btn" title="切换主题" @click="toggleTheme">
+            <el-icon :size="18">
+              <Sunny v-if="!isDark" />
+              <Moon v-else />
+            </el-icon>
+          </button>
+          <button class="nav-icon-btn" title="返回前台" @click="goBackToSite">
+            <el-icon :size="18"><ArrowLeft /></el-icon>
+          </button>
           <el-dropdown trigger="click">
             <span class="user-info">
-              <el-avatar :size="32">{{ auth.displayName.charAt(0).toUpperCase() }}</el-avatar>
+              <el-avatar :size="32" :icon="User" />
               <span class="username">{{ auth.displayName }}</span>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+                <el-dropdown-item @click="handleLogout">
+                  <el-icon><ArrowLeft /></el-icon> 退出登录
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
         </div>
-      </header>
+      </div>
+    </nav>
 
-      <!-- 页面内容 -->
-      <main class="admin-content">
-        <router-view />
+    <div class="admin-body">
+      <!-- 侧边栏菜单 -->
+      <aside class="admin-sidebar" :class="{ open: mobileMenuOpen }">
+        <div class="sidebar-content">
+          <div class="menu-section">
+            <div class="menu-label">内容管理</div>
+            <nav class="menu-list">
+              <router-link
+                v-for="item in menuItems"
+                :key="item.path"
+                :to="item.path"
+                class="menu-item"
+                :class="{ active: activeMenu === item.path }"
+                @click="mobileMenuOpen = false"
+              >
+                <el-icon :size="18"><component :is="item.icon" /></el-icon>
+                <span>{{ item.name }}</span>
+              </router-link>
+            </nav>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 遮罩层 -->
+      <div
+        v-if="mobileMenuOpen"
+        class="sidebar-overlay"
+        @click="mobileMenuOpen = false"
+      />
+
+      <!-- 主内容区 -->
+      <main class="admin-main">
+        <div class="main-container">
+          <router-view />
+        </div>
       </main>
     </div>
   </div>
@@ -138,126 +157,272 @@ onMounted(async () => {
 
 <style scoped>
 .admin-layout {
-  display: flex;
   min-height: 100vh;
-  background: #f5f7fa;
-}
-
-.admin-sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 100;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border-right: 1px solid var(--el-border-color-light, #e4e7ed);
-  background: var(--el-bg-color, #fff);
-  transition: width var(--el-transition-duration, 0.3s);
-}
-
-.sidebar-header {
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid var(--el-border-color-light, #e4e7ed);
-}
-
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--el-text-color-primary, #303133);
-}
-
-.brand-img {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.brand-img-small {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  object-fit: contain;
-}
-
-.sidebar-footer {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  border-top: 1px solid var(--el-border-color-light, #e4e7ed);
-}
-
-.admin-main {
-  flex: 1;
-  margin-left: 200px;
-  transition: margin-left var(--el-transition-duration, 0.3s);
   display: flex;
   flex-direction: column;
 }
 
-.admin-main.collapsed {
-  margin-left: 64px;
+/* 顶部导航栏 - 与前台一致的毛玻璃效果 */
+.admin-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-color);
 }
 
-.admin-header {
-  height: 60px;
+.navbar-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 var(--space-lg);
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
-  background: var(--el-bg-color, #fff);
-  border-bottom: 1px solid var(--el-border-color-light, #e4e7ed);
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
 
-.header-left {
+.nav-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-lg);
 }
 
-.header-right {
+.menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.menu-toggle:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.logo {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-sm);
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.logo-img {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.page-title {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  padding-left: var(--space-lg);
+  border-left: 1px solid var(--border-color);
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.nav-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.nav-icon-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--primary-color);
 }
 
 .user-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: background 0.2s;
+  transition: background var(--transition-fast);
+  margin-left: var(--space-sm);
 }
 
 .user-info:hover {
-  background: var(--el-fill-color-light, #f5f7fa);
+  background: var(--bg-tertiary);
 }
 
 .username {
   font-size: 0.9rem;
-  color: var(--el-text-color-primary, #303133);
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
-.admin-content {
+/* 主体布局 */
+.admin-body {
+  display: flex;
   flex: 1;
-  padding: 20px;
-  overflow-y: auto;
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  padding: var(--space-xl) var(--space-lg);
+  gap: var(--space-2xl);
 }
 
-:deep(.el-menu) {
-  border-right: none;
+/* 侧边栏 */
+.admin-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+}
+
+.sidebar-content {
+  position: sticky;
+  top: 88px;
+}
+
+.menu-section {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+}
+
+.menu-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--space-md);
+  padding-left: var(--space-sm);
+}
+
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+  text-decoration: none;
+}
+
+.menu-item:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.menu-item.active {
+  background: var(--primary-light);
+  color: var(--primary-color);
+}
+
+.menu-item .el-icon {
+  flex-shrink: 0;
+}
+
+/* 主内容区 */
+.admin-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main-container {
+  max-width: 100%;
+}
+
+/* 遮罩层 */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 90;
+  backdrop-filter: blur(4px);
+}
+
+/* 响应式 */
+@media (max-width: 1024px) {
+  .admin-body {
+    gap: var(--space-xl);
+  }
+
+  .admin-sidebar {
+    width: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .menu-toggle {
+    display: flex;
+  }
+
+  .page-title {
+    display: none;
+  }
+
+  .username {
+    display: none;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    left: 0;
+    top: 64px;
+    bottom: 0;
+    width: 260px;
+    background: var(--bg-primary);
+    z-index: 95;
+    transform: translateX(-100%);
+    transition: transform var(--transition-normal);
+    padding: var(--space-lg);
+    overflow-y: auto;
+  }
+
+  .admin-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-content {
+    position: static;
+  }
+
+  .menu-section {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+  }
+
+  .sidebar-overlay {
+    display: block;
+  }
+
+  .admin-body {
+    padding: var(--space-lg);
+  }
 }
 </style>

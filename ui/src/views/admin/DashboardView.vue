@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { getStats } from '@/api/admin'
 import { useRouter } from 'vue-router'
+import { getStats } from '@/api/admin'
+import { getViewStats } from '@/composables/useAnalytics'
 import {
   Document, Collection, PriceTag, View,
-  ChatDotSquare, Edit, Clock, FolderOpened, DataLine
+  ChatDotSquare, Edit, Clock, FolderOpened, DataLine, ArrowRight, Plus
 } from '@element-plus/icons-vue'
-import { getViewStats } from '@/composables/useAnalytics'
 import type { BlogStats } from '@/types'
 
 const router = useRouter()
@@ -21,27 +21,39 @@ interface StatCard {
   icon: string | object
   color: string
   path?: string
+  subtitle?: string
 }
 
 const statCards = ref<StatCard[]>([])
 
 function buildCards(s: BlogStats): StatCard[] {
   return [
-    { title: '已发布文章', value: s.totalPosts, icon: Document, color: '#409eff', path: '/admin/posts' },
-    { title: '草稿', value: s.totalDrafts, icon: Edit, color: '#e6a23c', path: '/admin/posts' },
-    { title: '分类', value: s.totalCategories, icon: Collection, color: '#67c23a', path: '/admin/categories' },
-    { title: '标签', value: s.totalTags, icon: PriceTag, color: '#909399', path: '/admin/tags' },
-    { title: '总浏览量', value: s.totalViews, icon: View, color: '#a855f7' },
-    { title: '评论总数', value: s.totalComments, icon: ChatDotSquare, color: '#f56c6c', path: '/admin/comments' },
-    { title: '待审核评论', value: s.pendingComments, icon: Clock, color: '#e6a23c', path: '/admin/comments' },
-    { title: '系列/专题', value: s.totalSeries || 0, icon: FolderOpened, color: '#a855f7', path: '/admin/series' },
+    { title: '已发布文章', value: s.totalPosts, icon: Document, color: '#7c6bff', path: '/admin/posts', subtitle: '篇文章' },
+    { title: '草稿箱', value: s.totalDrafts, icon: Edit, color: '#f59e0b', path: '/admin/posts', subtitle: '篇草稿' },
+    { title: '分类', value: s.totalCategories, icon: Collection, color: '#10b981', path: '/admin/categories', subtitle: '个分类' },
+    { title: '标签', value: s.totalTags, icon: PriceTag, color: '#6b7280', path: '/admin/tags', subtitle: '个标签' },
+    { title: '总浏览量', value: s.totalViews.toLocaleString(), icon: View, color: '#8b5cf6', subtitle: '次访问' },
+    { title: '评论总数', value: s.totalComments, icon: ChatDotSquare, color: '#ef4444', path: '/admin/comments', subtitle: '条评论' },
+    { title: '待审核', value: s.pendingComments, icon: Clock, color: '#f59e0b', path: '/admin/comments', subtitle: '条待审' },
+    { title: '系列专题', value: s.totalSeries || 0, icon: FolderOpened, color: '#8b5cf6', path: '/admin/series', subtitle: '个系列' },
   ]
 }
+
+const quickActions = [
+  { name: '写文章', icon: Plus, path: '/admin/posts/create', color: '#7c6bff' },
+  { name: '管理文章', icon: Document, path: '/admin/posts', color: '#3b82f6' },
+  { name: '管理分类', icon: Collection, path: '/admin/categories', color: '#10b981' },
+  { name: '管理评论', icon: ChatDotSquare, path: '/admin/comments', color: '#ef4444' },
+]
 
 function handleCardClick(card: StatCard) {
   if (card.path) {
     router.push(card.path)
   }
+}
+
+function navigateTo(path: string) {
+  router.push(path)
 }
 
 onMounted(async () => {
@@ -67,192 +79,279 @@ onMounted(async () => {
 
 <template>
   <div class="dashboard">
-    <h2 class="page-title">仪表盘</h2>
+    <!-- 页面标题 -->
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">仪表盘</h1>
+        <p class="page-subtitle">欢迎回来，查看您的博客数据概览</p>
+      </div>
+      <button class="btn-primary" @click="navigateTo('/admin/posts/create')">
+        <el-icon :size="18"><Plus /></el-icon>
+        写文章
+      </button>
+    </header>
 
-    <el-row :gutter="20">
-      <el-col
-        v-for="(card, index) in statCards"
-        :key="index"
-        :xs="12"
-        :sm="8"
-        :md="6"
-        class="stat-col"
-      >
-        <el-card
-          shadow="hover"
+    <!-- 统计卡片 -->
+    <section class="stats-section">
+      <div class="stats-grid">
+        <div
+          v-for="(card, index) in statCards"
+          :key="index"
           class="stat-card"
           :class="{ clickable: card.path }"
           @click="handleCardClick(card)"
         >
-          <div class="stat-body">
-            <div class="stat-icon" :style="{ background: card.color + '15', color: card.color }">
-              <el-icon :size="24"><component :is="card.icon" /></el-icon>
+          <div class="stat-icon" :style="{ background: card.color + '15', color: card.color }">
+            <el-icon :size="24"><component :is="card.icon" /></el-icon>
+          </div>
+          <div class="stat-content">
+            <div class="stat-value" v-loading="loading">
+              <span v-if="!loading">{{ card.value }}</span>
+              <span v-else class="skeleton-text" />
             </div>
-            <div class="stat-info">
-              <div class="stat-value" v-loading="loading">
-                <span v-if="!loading">{{ card.value }}</span>
+            <div class="stat-title">{{ card.title }}</div>
+          </div>
+          <div v-if="card.path" class="stat-arrow">
+            <el-icon :size="16"><ArrowRight /></el-icon>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dashboard-grid">
+      <!-- 访问统计 -->
+      <section class="chart-section">
+        <div class="section-card">
+          <div class="card-header">
+            <div class="card-title">
+              <el-icon :size="20" color="#7c6bff"><DataLine /></el-icon>
+              <span>访问统计（近 14 天）</span>
+            </div>
+            <span class="visit-total">总计: {{ visitTotal.toLocaleString() }} 次访问</span>
+          </div>
+          <div class="chart-container">
+            <div v-if="dailyViews.length > 0" class="bar-chart">
+              <div
+                v-for="day in dailyViews"
+                :key="day.date"
+                class="bar-item"
+                :title="`${day.date}: ${day.count} 次访问`"
+              >
+                <div class="bar-wrapper">
+                  <div
+                    class="bar"
+                    :style="{
+                      height: Math.max(4, (day.count / Math.max(...dailyViews.map(d => d.count), 1)) * 100) + '%',
+                      background: day.count > 0 ? 'linear-gradient(to top, #7c6bff, #a78bfa)' : '#e5e7eb'
+                    }"
+                  />
+                </div>
+                <span class="bar-label">{{ day.date.slice(5) }}</span>
               </div>
-              <div class="stat-title">{{ card.title }}</div>
+            </div>
+            <div v-else class="chart-empty">
+              <p>暂无访问数据</p>
             </div>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <!-- 访问统计 -->
-    <el-card shadow="never" class="visit-stats">
-      <template #header>
-        <div class="card-header">
-          <span><el-icon><DataLine /></el-icon> 访问统计（近 14 天）</span>
-          <span class="visit-total">总计: {{ visitTotal }} 次访问</span>
         </div>
-      </template>
-      <div class="visit-chart">
-        <div class="bar-chart">
-          <div
-            v-for="day in dailyViews"
-            :key="day.date"
-            class="bar-item"
-            :title="`${day.date}: ${day.count} 次访问`"
-          >
-            <div
-              class="bar"
-              :style="{
-                height: Math.max(4, (day.count / Math.max(...dailyViews.map(d => d.count), 1)) * 120) + 'px'
-              }"
-            />
-            <span class="bar-label">{{ day.date.slice(5) }}</span>
+      </section>
+
+      <!-- 快捷操作 -->
+      <section class="actions-section">
+        <div class="section-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>快捷操作</span>
+            </div>
+          </div>
+          <div class="actions-grid">
+            <button
+              v-for="action in quickActions"
+              :key="action.name"
+              class="action-btn"
+              @click="navigateTo(action.path)"
+            >
+              <div class="action-icon" :style="{ background: action.color + '15', color: action.color }">
+                <el-icon :size="20"><component :is="action.icon" /></el-icon>
+              </div>
+              <span class="action-name">{{ action.name }}</span>
+            </button>
           </div>
         </div>
-      </div>
-    </el-card>
-
-    <!-- 快捷操作 -->
-    <el-card shadow="never" class="quick-actions">
-      <template #header>
-        <span>快捷操作</span>
-      </template>
-      <div class="actions-grid">
-        <el-button type="primary" @click="router.push('/admin/posts/create')">
-          <el-icon><Edit /></el-icon>
-          写文章
-        </el-button>
-        <el-button @click="router.push('/admin/categories')">
-          <el-icon><Collection /></el-icon>
-          管理分类
-        </el-button>
-        <el-button @click="router.push('/admin/tags')">
-          <el-icon><PriceTag /></el-icon>
-          管理标签
-        </el-button>
-        <el-button @click="router.push('/admin/comments')">
-          <el-icon><ChatDotSquare /></el-icon>
-          管理评论
-        </el-button>
-      </div>
-    </el-card>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .dashboard {
-  max-width: 1200px;
+  max-width: 100%;
+}
+
+/* 页面标题 */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-xl);
 }
 
 .page-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--el-text-color-primary, #303133);
-  margin: 0 0 20px;
+  font-size: 1.75rem;
+  margin: 0 0 var(--space-xs);
 }
 
-.stat-col {
-  margin-bottom: 20px;
+.page-subtitle {
+  font-size: 0.95rem;
+}
+
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 107, 255, 0.3);
+}
+
+/* 统计卡片 */
+.stats-section {
+  margin-bottom: var(--space-xl);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-lg);
 }
 
 .stat-card {
-  cursor: default;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  transition: all var(--transition-fast);
 }
 
 .stat-card.clickable {
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .stat-card.clickable:hover {
   transform: translateY(-2px);
-}
-
-.stat-body {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary-color);
 }
 
 .stat-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.stat-info {
+.stat-content {
   flex: 1;
   min-width: 0;
 }
 
 .stat-value {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  color: var(--el-text-color-primary, #303133);
-  line-height: 1.2;
-  min-height: 2rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-xs);
+  min-height: 1.5rem;
+}
+
+.skeleton-text {
+  display: block;
+  width: 60px;
+  height: 24px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-sm);
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .stat-title {
   font-size: 0.85rem;
-  color: var(--el-text-color-secondary, #909399);
-  margin-top: 2px;
+  color: var(--text-secondary);
 }
 
-.quick-actions {
-  margin-top: 20px;
+.stat-arrow {
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
 }
 
-.actions-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+.stat-card:hover .stat-arrow {
+  opacity: 1;
 }
 
-.visit-stats {
-  margin-top: 20px;
+/* 网格布局 */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--space-xl);
+}
+
+.section-card {
+  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
 }
 
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .visit-total {
-  font-size: 0.85rem;
-  color: var(--el-text-color-secondary);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
-.visit-chart {
-  overflow-x: auto;
+/* 图表 */
+.chart-container {
+  padding: var(--space-xl);
+  height: 280px;
 }
 
 .bar-chart {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  min-height: 160px;
-  padding-top: 20px;
+  justify-content: space-between;
+  height: 100%;
+  gap: var(--space-xs);
 }
 
 .bar-item {
@@ -260,29 +359,117 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  min-width: 24px;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.bar-wrapper {
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
 .bar {
   width: 100%;
-  max-width: 32px;
-  background: linear-gradient(to top, #409eff, #79bbff);
-  border-radius: 4px 4px 0 0;
-  transition: height 0.3s ease;
+  max-width: 24px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  transition: all var(--transition-fast);
   min-height: 4px;
+}
+
+.bar-item:hover .bar {
+  opacity: 0.8;
 }
 
 .bar-label {
   font-size: 0.7rem;
-  color: var(--el-text-color-secondary);
-  writing-mode: vertical-lr;
-  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
-@media (min-width: 768px) {
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+}
+
+/* 快捷操作 */
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.action-btn:hover {
+  background: var(--bg-primary);
+  border-color: var(--primary-color);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.action-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* 响应式 */
+@media (max-width: 1200px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .actions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .bar-label {
-    writing-mode: horizontal-tb;
+    font-size: 0.6rem;
+    transform: rotate(-45deg);
+    transform-origin: center;
   }
 }
 </style>

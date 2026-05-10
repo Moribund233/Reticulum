@@ -1,0 +1,32 @@
+/* =========================================
+   Admin Shared Styles
+   Base rules shared across admin view components.
+   Components keep their unique/spacing values in scoped CSS.
+   ========================================= */
+
+/* Page title — all admin views share these base properties */
+.page-title {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Page subtitle — all admin views share these base properties */
+.page-subtitle {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Primary button base (CategoryView, PostListView, DashboardView) */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: 44px;
+  padding: 0 var(--space-lg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}

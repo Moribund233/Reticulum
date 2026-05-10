@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Picture } from '@element-plus/icons-vue'
+import { Plus, Refresh, Picture, Search, Delete, CopyDocument } from '@element-plus/icons-vue'
 import { getImages, uploadImage, deleteImage, syncImages, formatFileSize, type UploadedImage, type SyncResult } from '@/api/upload'
 import ImagePickerModal from '@/components/ImagePickerModal.vue'
 
@@ -9,8 +9,9 @@ import ImagePickerModal from '@/components/ImagePickerModal.vue'
 const images = ref<UploadedImage[]>([])
 const loading = ref(false)
 const currentPage = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(12)
 const total = ref(0)
+const searchQuery = ref('')
 
 // 同步状态
 const syncing = ref(false)
@@ -18,6 +19,16 @@ const lastSyncResult = ref<SyncResult | null>(null)
 
 // 图片选择器
 const pickerVisible = ref(false)
+
+// 过滤后的图片
+const filteredImages = computed(() => {
+  if (!searchQuery.value) return images.value
+  const query = searchQuery.value.toLowerCase()
+  return images.value.filter(img =>
+    img.originalName.toLowerCase().includes(query) ||
+    img.filename.toLowerCase().includes(query)
+  )
+})
 
 // 统计信息
 const totalSize = computed(() => {
@@ -115,11 +126,6 @@ async function copyUrl(url: string) {
   }
 }
 
-// 打开图片选择器
-// function openPicker() {
-//   pickerVisible.value = true
-// }
-
 // 处理图片选择
 function handleImageSelect(url: string) {
   copyUrl(url)
@@ -133,12 +139,17 @@ onMounted(() => {
 <template>
   <div class="image-manager">
     <!-- 页面标题 -->
-    <div class="page-header">
-      <h2>图片管理</h2>
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">图片管理</h1>
+        <p class="page-subtitle">管理上传的图片资源</p>
+      </div>
       <div class="header-actions">
-        <el-button :icon="Refresh" :loading="syncing" @click="handleSync">
-          同步
-        </el-button>
+        <button class="btn-secondary" :disabled="syncing" @click="handleSync">
+          <el-icon v-if="syncing" class="is-loading"><Refresh /></el-icon>
+          <el-icon v-else><Refresh /></el-icon>
+          {{ syncing ? '同步中...' : '同步' }}
+        </button>
         <el-upload
           action=""
           :auto-upload="false"
@@ -146,121 +157,113 @@ onMounted(() => {
           :on-change="(file: any) => handleFileChange(file.raw)"
           accept="image/*"
         >
-          <el-button type="primary" :icon="Plus">
+          <button class="btn-primary">
+            <el-icon><Plus /></el-icon>
             上传图片
-          </el-button>
+          </button>
         </el-upload>
+      </div>
+    </header>
+
+    <!-- 统计卡片 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <el-icon :size="24"><Picture /></el-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-value">{{ total }}</span>
+          <span class="stat-label">图片数量</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <el-icon :size="24"><CopyDocument /></el-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-value">{{ formatFileSize(totalSize) }}</span>
+          <span class="stat-label">总大小</span>
+        </div>
+      </div>
+      <div v-if="lastSyncResult" class="stat-card">
+        <div class="stat-icon purple">
+          <el-icon :size="24"><Refresh /></el-icon>
+        </div>
+        <div class="stat-info">
+          <span class="stat-value">+{{ lastSyncResult.added }}/-{{ lastSyncResult.removed }}</span>
+          <span class="stat-label">上次同步</span>
+        </div>
       </div>
     </div>
 
-    <!-- 统计卡片 -->
-    <div class="stats-cards">
-      <el-card class="stat-card">
-        <div class="stat-value">{{ images.length }}</div>
-        <div class="stat-label">图片数量</div>
-      </el-card>
-      <el-card class="stat-card">
-        <div class="stat-value">{{ formatFileSize(totalSize) }}</div>
-        <div class="stat-label">总大小</div>
-      </el-card>
-      <el-card v-if="lastSyncResult" class="stat-card">
-        <div class="stat-value">+{{ lastSyncResult.added }}/-{{ lastSyncResult.removed }}</div>
-        <div class="stat-label">上次同步</div>
-      </el-card>
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <div class="search-input-wrapper">
+        <el-icon :size="18" class="search-icon"><Search /></el-icon>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="搜索图片..."
+          class="search-input"
+        />
+      </div>
     </div>
 
-    <!-- 图片表格 -->
-    <el-card class="table-card">
-      <el-table
-        v-loading="loading"
-        :data="images"
-        style="width: 100%"
-      >
-        <!-- 缩略图 -->
-        <el-table-column label="预览" width="100">
-          <template #default="{ row }">
+    <!-- 图片网格 -->
+    <div class="images-container" v-loading="loading">
+      <div v-if="filteredImages.length === 0 && !loading" class="empty-state">
+        <el-empty :description="searchQuery ? '未找到匹配的图片' : '暂无图片'" />
+      </div>
+
+      <div v-else class="images-grid">
+        <div
+          v-for="image in filteredImages"
+          :key="image.filename"
+          class="image-card"
+        >
+          <div class="image-preview">
             <el-image
-              :src="row.url"
-              :preview-src-list="[row.url]"
+              :src="image.url"
+              :preview-src-list="[image.url]"
               fit="cover"
-              style="width: 60px; height: 60px; border-radius: 4px; cursor: pointer"
+              class="preview-img"
             >
               <template #error>
                 <div class="image-error">
-                  <el-icon><Picture /></el-icon>
+                  <el-icon :size="32"><Picture /></el-icon>
                 </div>
               </template>
             </el-image>
-          </template>
-        </el-table-column>
-
-        <!-- 文件名 -->
-        <el-table-column label="文件名" min-width="200">
-          <template #default="{ row }">
-            <div class="filename-wrapper">
-              <div class="original-name" :title="row.originalName">
-                {{ row.originalName }}
-              </div>
-              <div class="filename">{{ row.filename }}</div>
+            <div class="image-overlay">
+              <button class="overlay-btn" @click="copyUrl(image.url)" title="复制URL">
+                <el-icon><CopyDocument /></el-icon>
+              </button>
+              <button class="overlay-btn delete" @click="handleDelete(image)" title="删除">
+                <el-icon><Delete /></el-icon>
+              </button>
             </div>
-          </template>
-        </el-table-column>
-
-        <!-- 类型 -->
-        <el-table-column label="类型" width="120">
-          <template #default="{ row }">
-            <el-tag size="small">{{ row.mimeType }}</el-tag>
-          </template>
-        </el-table-column>
-
-        <!-- 大小 -->
-        <el-table-column label="大小" width="100">
-          <template #default="{ row }">
-            {{ formatFileSize(row.sizeBytes) }}
-          </template>
-        </el-table-column>
-
-        <!-- 上传时间 -->
-        <el-table-column label="上传时间" width="180">
-          <template #default="{ row }">
-            {{ new Date(row.createdAt).toLocaleString() }}
-          </template>
-        </el-table-column>
-
-        <!-- 操作 -->
-        <el-table-column label="操作" width="150" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              size="small"
-              @click="copyUrl(row.url)"
-            >
-              复制URL
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              size="small"
-              @click="handleDelete(row)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          </div>
+          <div class="image-info">
+            <p class="image-name" :title="image.originalName">{{ image.originalName }}</p>
+            <div class="image-meta">
+              <span class="image-type">{{ image.mimeType?.split('/')?.[1]?.toUpperCase() || 'UNKNOWN' }}</span>
+              <span class="image-size">{{ formatFileSize(image.sizeBytes) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- 分页 -->
-      <div class="pagination-wrapper">
+      <div v-if="total > pageSize" class="pagination-wrapper">
         <el-pagination
           v-model:current-page="currentPage"
           :page-size="pageSize"
           :total="total"
-          layout="total, prev, pager, next"
+          layout="prev, pager, next"
           @current-change="handlePageChange"
         />
       </div>
-    </el-card>
+    </div>
 
     <!-- 图片选择器 -->
     <ImagePickerModal
@@ -272,20 +275,28 @@ onMounted(() => {
 
 <style scoped>
 .image-manager {
-  padding: 20px;
+  max-width: 1400px;
 }
 
 .page-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.page-header h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
+.page-title {
+  font-size: 1.875rem;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  font-size: 1rem;
 }
 
 .header-actions {
@@ -293,68 +304,293 @@ onMounted(() => {
   gap: 12px;
 }
 
-.stats-cards {
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background: var(--primary-color);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-color-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.btn-secondary {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .stat-card {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.stat-icon.blue {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #2563eb;
+}
+
+.stat-icon.green {
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #059669;
+}
+
+.stat-icon.purple {
+  background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+  color: #7c3aed;
+}
+
+.stat-info {
+  display: flex;
+  flex-direction: column;
 }
 
 .stat-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--el-color-primary);
-  line-height: 1.2;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 .stat-label {
-  font-size: 14px;
-  color: var(--el-text-color-secondary);
-  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
-.table-card {
-  margin-top: 20px;
+.search-bar {
+  margin-bottom: 24px;
 }
 
-.filename-wrapper {
+.search-input-wrapper {
+  position: relative;
+  max-width: 400px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+}
+
+.search-input {
+  width: 100%;
+  padding: 12px 16px 12px 48px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.images-container {
+  min-height: 400px;
+}
+
+.empty-state {
+  padding: 80px 0;
+}
+
+.images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.image-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.image-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+}
+
+.image-preview {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-error {
+  width: 100%;
+  height: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
 }
 
-.original-name {
+.image-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.image-card:hover .image-overlay {
+  opacity: 1;
+}
+
+.overlay-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  border: none;
+  border-radius: 50%;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.overlay-btn:hover {
+  transform: scale(1.1);
+  background: var(--primary-color);
+  color: white;
+}
+
+.overlay-btn.delete:hover {
+  background: #dc2626;
+}
+
+.image-info {
+  padding: 12px 16px;
+}
+
+.image-name {
+  font-size: 0.9rem;
   font-weight: 500;
-  color: var(--el-text-color-primary);
+  color: var(--text-primary);
+  margin: 0 0 8px 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.filename {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  font-family: monospace;
+.image-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
-.image-error {
-  width: 60px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--el-fill-color-light);
+.image-type {
+  padding: 2px 8px;
+  background: var(--bg-secondary);
   border-radius: 4px;
-  color: var(--el-text-color-secondary);
+  font-weight: 500;
 }
 
 .pagination-wrapper {
-  margin-top: 20px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-color);
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .search-input-wrapper {
+    max-width: 100%;
+  }
+
+  .images-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .image-overlay {
+    opacity: 1;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 50%);
+    align-items: flex-end;
+    padding-bottom: 12px;
+  }
 }
 </style>
