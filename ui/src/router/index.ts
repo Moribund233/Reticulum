@@ -160,6 +160,18 @@ const router = createRouter({
           component: () => import('@/views/admin/BackgroundConfigView.vue'),
           meta: { title: '背景配置' },
         },
+        {
+          path: 'rate-limits',
+          name: 'admin-rate-limits',
+          component: () => import('@/views/admin/RateLimitsView.vue'),
+          meta: { title: '登录限制' },
+        },
+        {
+          path: 'system',
+          name: 'admin-system',
+          component: () => import('@/views/admin/SystemManagerView.vue'),
+          meta: { title: '系统管理' },
+        },
       ],
     },
   ],

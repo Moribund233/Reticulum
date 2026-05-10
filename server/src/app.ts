@@ -35,7 +35,8 @@ export async function buildApp(): Promise<FastifyInstance> {
             }
           }
         : undefined
-    }
+    },
+    disableRequestLogging: true
   })
 
   // 注册安全中间件
@@ -137,11 +138,14 @@ export async function buildApp(): Promise<FastifyInstance> {
   // 注册认证插件
   await app.register(import('./plugins/auth.js'))
 
+  // 注册登录频率限制插件
+  await app.register(import('./plugins/rate-limit.js'))
+
   // 自动加载插件
   await app.register(AutoLoad, {
     dir: join(__dirname, 'plugins'),
     options: {},
-    ignorePattern: /error-handler|database|auth/
+    ignorePattern: /error-handler|database|auth|rate-limit/
   })
 
   // 自动加载路由

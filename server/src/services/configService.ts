@@ -19,6 +19,15 @@ const DEFAULT_CACHE_TTL = 60 * 1000 // 1分钟
 // uapis 客户端实例
 const uapiClient = new UapiClient('https://uapis.cn')
 
+// 禁用 uapis 的请求日志
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const axiosInstance = (uapiClient as any).client
+if (axiosInstance && axiosInstance.interceptors) {
+  // 移除所有请求和响应拦截器
+  axiosInstance.interceptors.request.clear()
+  axiosInstance.interceptors.response.clear()
+}
+
 /**
  * 默认上传配置
  */
@@ -39,26 +48,14 @@ export async function getBingImageUrl(random: boolean = true): Promise<string> {
   try {
     const response = await uapiClient.image.getImageBingDaily({
       format: 'json',
-      random: random ? 'true' : 'false',
-    })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)
 
-    // 解析响应获取图片 URL
-    if (response && typeof response === 'object') {
-      // uapis 返回的数据格式: { url: string, ... }
-      const data = response as { url?: string; img_url?: string; image_url?: string }
-      const imageUrl = data.url || data.img_url || data.image_url
-      if (imageUrl) {
-        return imageUrl
-      }
-    }
-
-    // 如果无法解析，返回默认的 API URL（让前端处理重定向）
-    return random
-      ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
-      : 'https://uapis.cn/api/v1/image/bing-daily'
+    // uapis 返回的数据格式: { url: string }
+    return (response as { url: string }).url
   } catch (error) {
     console.error('获取 Bing 图片 URL 失败:', error)
-    // 返回默认的 API URL
+    // 返回默认的 API URL 作为后备
     return random
       ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
       : 'https://uapis.cn/api/v1/image/bing-daily'

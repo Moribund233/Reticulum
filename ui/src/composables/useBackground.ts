@@ -35,18 +35,8 @@ export function useBackground() {
    * @returns Bing 图片的真实 URL
    */
   async function fetchBingImageUrl(random: boolean = true): Promise<string> {
-    try {
-      const res = await getBingImageUrl(random)
-      if (res.success && res.data) {
-        return res.data.url
-      }
-    } catch (err) {
-      console.error('获取 Bing 图片 URL 失败:', err)
-    }
-    // 返回默认的 API URL 作为后备
-    return random
-      ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
-      : 'https://uapis.cn/api/v1/image/bing-daily'
+    const res = await getBingImageUrl(random)
+    return res.data!.url
   }
 
   /**

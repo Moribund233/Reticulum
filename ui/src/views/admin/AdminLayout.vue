@@ -6,7 +6,7 @@ import { useTheme } from '@/composables/useTheme'
 import {
   Monitor, Document, Collection, PriceTag,
   ChatDotSquare, Fold, Expand, Download, FolderOpened, Picture, Upload,
-  Sunny, Moon, ArrowLeft, User
+  Sunny, Moon, ArrowLeft, User, Lock, Setting
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -30,6 +30,9 @@ const menuItems: MenuItem[] = [
   { path: '/admin/series', name: '系列管理', icon: FolderOpened },
   { path: '/admin/images', name: '图片管理', icon: Picture },
   { path: '/admin/upload-config', name: '上传配置', icon: Upload },
+  { path: '/admin/background-config', name: '背景配置', icon: Picture },
+  { path: '/admin/rate-limits', name: '登录限制', icon: Lock },
+  { path: '/admin/system', name: '系统管理', icon: Setting },
   { path: '/admin/export', name: '数据导出', icon: Download },
 ]
 
@@ -50,6 +53,8 @@ const pageTitle = computed(() => {
     '/admin/images': '图片管理',
     '/admin/upload-config': '上传配置',
     '/admin/background-config': '背景配置',
+    '/admin/rate-limits': '登录限制',
+    '/admin/system': '系统管理',
     '/admin/export': '数据导出',
   }
   return titles[route.path] || '管理后台'

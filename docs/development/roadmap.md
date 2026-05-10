@@ -33,6 +33,7 @@
 | @fastify/cors | ^10.x | 跨域支持 |
 | @fastify/swagger | ^9.x | API 文档 |
 | @fastify/compress | ^8.x | 响应压缩 |
+| uapi-sdk-typescript | ^0.1.x | UApi 服务 SDK（Bing 图片等） |
 
 ### 数据库设计
 ```sql
@@ -245,6 +246,17 @@
   - [x] **纯色背景**: 关闭图片背景后 fallback 到纯色（使用主题 CSS 变量 `--bg-primary`）
     - 图片 URL 无效（空值或加载失败）时自动降级到纯色背景
   - [x] 背景类型可切换（Image <-> Solid），关闭即回到纯色
+- [x] **Bing 每日图片集成** (uapi-sdk-typescript)
+  - [x] 使用 `uapi-sdk-typescript` 包获取 Bing 每日图片真实 URL
+  - [x] 后端 API `/api/config/bing-image` 封装 SDK 调用
+  - [x] 支持随机历史图片 (`random=true`)
+  - [x] SDK 使用示例:
+    ```typescript
+    import { UapiClient } from 'uapi-sdk-typescript'
+    const client = new UapiClient('https://uapis.cn')
+    const response = await client.image.getImageBingDaily({ format: 'json', random: 'true' })
+    // 返回: { url: string }
+    ```
 - [x] 后端数据库存储背景配置
   - [x] 在 `common_config` 表中增加字段或复用现有配置表
   - [x] 存储：backgroundImage URL、是否启用图片背景

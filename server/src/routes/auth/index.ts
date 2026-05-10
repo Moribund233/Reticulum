@@ -9,6 +9,7 @@ export default async function (fastify: FastifyInstance) {
    * @route POST /auth/login
    */
   fastify.post('/login', {
+    preHandler: [fastify.loginRateLimitMiddleware],
     schema: {
       tags: ['Auth'],
       summary: '用户登录',
@@ -51,20 +52,33 @@ export default async function (fastify: FastifyInstance) {
           properties: {
             success: { type: 'boolean' },
             error: { type: 'string' },
+            remainingAttempts: { type: 'number' },
+            timestamp: { type: 'string' }
+          }
+        },
+        429: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            locked: { type: 'boolean' },
+            remainingSeconds: { type: 'number' },
             timestamp: { type: 'string' }
           }
         }
       }
     }
-  }, async (request: FastifyRequest<{
-    Body: { usernameOrEmail: string; password: string }
-  }>, reply: FastifyReply) => {
-    const { usernameOrEmail, password } = request.body
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const body = request.body as { usernameOrEmail: string; password: string }
+    const { usernameOrEmail, password } = body
 
     if (!usernameOrEmail || !password) {
+      // 记录登录失败
+      const { remainingAttempts } = await fastify.recordLoginFailure(request)
       return reply.status(401).send({
         success: false,
         error: '用户名和密码不能为空',
+        remainingAttempts,
         timestamp: new Date().toISOString()
       })
     }
@@ -72,29 +86,41 @@ export default async function (fastify: FastifyInstance) {
     const user = await usersRepo.findByUsernameOrEmail(usernameOrEmail)
 
     if (!user) {
+      // 记录登录失败
+      const { remainingAttempts } = await fastify.recordLoginFailure(request)
       return reply.status(401).send({
         success: false,
         error: '用户名或密码错误',
+        remainingAttempts,
         timestamp: new Date().toISOString()
       })
     }
 
     if (!user.isActive) {
+      // 记录登录失败
+      const { remainingAttempts } = await fastify.recordLoginFailure(request)
       return reply.status(401).send({
         success: false,
         error: '账户已被禁用',
+        remainingAttempts,
         timestamp: new Date().toISOString()
       })
     }
 
     const isValidPassword = await verifyPassword(password, user.passwordHash)
     if (!isValidPassword) {
+      // 记录登录失败
+      const { remainingAttempts } = await fastify.recordLoginFailure(request)
       return reply.status(401).send({
         success: false,
         error: '用户名或密码错误',
+        remainingAttempts,
         timestamp: new Date().toISOString()
       })
     }
+
+    // 登录成功，清除失败记录
+    await fastify.recordLoginSuccess(request)
 
     const token = await reply.jwtSign({
       userId: user.id,

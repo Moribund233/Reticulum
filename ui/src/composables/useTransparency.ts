@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 
 const STORAGE_KEY = 'reticulum-transparency'
 
@@ -327,11 +327,6 @@ export function useTransparency() {
   function onThemeChange(isDark: boolean): void {
     applyTransparency(config.value, isDark)
   }
-
-  onMounted(() => {
-    // 组件挂载时不需要自动初始化
-    // 应在 App.vue 中统一初始化
-  })
 
   return {
     // 状态
