@@ -1,18 +1,18 @@
 import { useHead } from '@vueuse/head'
-import { computed, unref, type MaybeRef } from 'vue'
+import { computed, unref, type MaybeRef, type ComputedRef } from 'vue'
 
 export interface SEOOptions {
-  title?: MaybeRef<string>
-  description?: MaybeRef<string>
-  keywords?: MaybeRef<string[]>
-  author?: MaybeRef<string>
-  image?: MaybeRef<string>
-  url?: MaybeRef<string>
-  type?: MaybeRef<'website' | 'article'>
-  publishedTime?: MaybeRef<string>
-  modifiedTime?: MaybeRef<string>
-  tags?: MaybeRef<string[]>
-  noindex?: MaybeRef<boolean>
+  title?: MaybeRef<string> | ComputedRef<string | undefined>
+  description?: MaybeRef<string> | ComputedRef<string | undefined>
+  keywords?: MaybeRef<string[]> | ComputedRef<string[] | undefined>
+  author?: MaybeRef<string> | ComputedRef<string | undefined>
+  image?: MaybeRef<string> | ComputedRef<string | undefined>
+  url?: MaybeRef<string> | ComputedRef<string | undefined>
+  type?: MaybeRef<'website' | 'article'> | ComputedRef<'website' | 'article' | undefined>
+  publishedTime?: MaybeRef<string> | ComputedRef<string | undefined>
+  modifiedTime?: MaybeRef<string> | ComputedRef<string | undefined>
+  tags?: MaybeRef<string[]> | ComputedRef<string[] | undefined>
+  noindex?: MaybeRef<boolean> | ComputedRef<boolean>
 }
 
 const siteConfig = {

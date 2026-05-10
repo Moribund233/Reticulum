@@ -196,6 +196,15 @@ export async function findBySlug(slug: string): Promise<Post | null> {
     slug: String(tag.slug)
   }))
 
+  // 获取文章所属系列
+  const seriesSql = 'SELECT s.id, s.title, s.slug FROM series s INNER JOIN post_series ps ON s.id = ps.series_id WHERE ps.post_id = ? ORDER BY ps.sort_order ASC'
+  const seriesResult = await db.execute({ sql: seriesSql, args: [String(row.id)] })
+  const series = seriesResult.rows.length > 0 ? {
+    id: String(seriesResult.rows[0].id),
+    title: String(seriesResult.rows[0].title),
+    slug: String(seriesResult.rows[0].slug)
+  } : undefined
+
   return {
     id: String(row.id),
     title: String(row.title),
@@ -209,6 +218,7 @@ export async function findBySlug(slug: string): Promise<Post | null> {
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     publishedAt: row.published_at ? String(row.published_at) : undefined,
+    series,
     category: row.category_id
       ? {
           id: String(row.category_id),
@@ -294,6 +304,21 @@ export async function findById(id: string): Promise<Post | null> {
     slug: String(tag.slug)
   }))
 
+  // 获取文章所属系列
+  const seriesSql = `
+    SELECT s.id, s.title, s.slug
+    FROM series s
+    INNER JOIN post_series ps ON s.id = ps.series_id
+    WHERE ps.post_id = ?
+    ORDER BY ps.sort_order ASC
+  `
+  const seriesResult = await db.execute({ sql: seriesSql, args: [id] })
+  const series = seriesResult.rows.length > 0 ? {
+    id: String(seriesResult.rows[0].id),
+    title: String(seriesResult.rows[0].title),
+    slug: String(seriesResult.rows[0].slug)
+  } : undefined
+
   return {
     id: String(row.id),
     title: String(row.title),
@@ -307,6 +332,7 @@ export async function findById(id: string): Promise<Post | null> {
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     publishedAt: row.published_at ? String(row.published_at) : undefined,
+    series,
     category: row.category_id
       ? {
           id: String(row.category_id),

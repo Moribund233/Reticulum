@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Calendar, View } from '@element-plus/icons-vue'
+import { ArrowLeft, Calendar, View, FolderOpened } from '@element-plus/icons-vue'
 import AppNavbar from '@/components/AppNavbar.vue'
 import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
 import CommentSection from '@/components/CommentSection.vue'
@@ -60,11 +60,6 @@ function goBack() {
   router.back()
 }
 
-/**
- * 格式化日期
- * @param date - 日期字符串（可选）
- * @returns 格式化后的日期，如果日期为空则返回空字符串
- */
 function formatDate(date: string | undefined): string {
   if (!date) return ''
   return new Date(date).toLocaleDateString('zh-CN', {
@@ -73,6 +68,11 @@ function formatDate(date: string | undefined): string {
     day: 'numeric',
   })
 }
+
+const shareUrl = computed(() => {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}/post/${post.value?.slug || ''}`
+})
 
 onMounted(() => {
   loadPost()
@@ -116,6 +116,12 @@ onMounted(() => {
               {{ post.category.name }}
             </span>
           </div>
+          <div v-if="post.series" class="post-series">
+            <router-link :to="`/series/${post.series.slug}`" class="series-badge">
+              <el-icon><FolderOpened /></el-icon>
+              系列：{{ post.series.title }}
+            </router-link>
+          </div>
           <div v-if="post.tags && post.tags.length > 0" class="post-tags">
             <el-tag
               v-for="tag in post.tags"
@@ -148,7 +154,7 @@ onMounted(() => {
           <ShareButton
             :title="post.title"
             :text="post.excerpt"
-            :url="`${window?.location?.origin || ''}/post/${post.slug}`"
+            :url="shareUrl"
           />
         </div>
 
@@ -242,6 +248,29 @@ onMounted(() => {
 .meta-item.category {
   color: var(--primary-color);
   font-weight: 500;
+}
+
+.post-series {
+  margin-bottom: var(--space-sm);
+}
+
+.series-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  background: var(--primary-light);
+  color: var(--primary-color);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--transition-fast);
+}
+
+.series-badge:hover {
+  background: var(--primary-color);
+  color: #fff;
 }
 
 .post-tags {

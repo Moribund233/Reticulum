@@ -41,6 +41,9 @@ export default async function (fastify: FastifyInstance) {
       }
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
+    const cached = fastify.cache.get<ApiResponse<Category[]>>('categories:all')
+    if (cached) return reply.send(cached)
+
     const categories = await categoriesRepo.findAll()
 
     const response: ApiResponse<Category[]> = {
@@ -49,6 +52,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set('categories:all', response, 300_000)
     return reply.send(response)
   })
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getAdminPosts, deleteAdminPost } from '@/api/admin'
-import { Edit, Delete, Plus, View, Warning } from '@element-plus/icons-vue'
+import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import type { Post } from '@/types'
 
 const router = useRouter()
@@ -37,7 +37,7 @@ async function loadPosts() {
       status: statusFilter.value || undefined,
     })
     posts.value = res.data as Post[]
-    total.value = (res as any).pagination?.total || 0
+    total.value = res.pagination?.total || 0
   } catch (e) {
     console.error('加载文章列表失败:', e)
   } finally {
@@ -79,8 +79,8 @@ function handlePageChange(val: number) {
   loadPosts()
 }
 
-function handleStatusChange(val: string) {
-  statusFilter.value = val
+function handleStatusChange(val: string | number | boolean | undefined) {
+  statusFilter.value = val as string
   page.value = 1
   loadPosts()
 }
@@ -89,9 +89,9 @@ function getPostStatus(status: string) {
   return statusMap[status] || { type: 'info', label: status }
 }
 
-function viewOnSite(slug: string) {
-  window.open(`/post/${slug}`, '_blank')
-}
+// function viewOnSite(slug: string) {
+//   window.open(`/post/${slug}`, '_blank')
+// }
 
 onMounted(() => {
   loadPosts()

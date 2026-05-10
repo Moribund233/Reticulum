@@ -39,7 +39,7 @@ export default async function (fastify: FastifyInstance) {
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
     const db = getClient()
 
-    const [postsResult, catsResult, tagsResult, viewsResult, commentsResult, pendingResult, draftsResult] =
+    const [postsResult, catsResult, tagsResult, viewsResult, commentsResult, pendingResult, draftsResult, seriesResult] =
       await Promise.all([
         db.execute("SELECT COUNT(*) as count FROM posts WHERE status = 'published'"),
         db.execute('SELECT COUNT(*) as count FROM categories'),
@@ -47,13 +47,15 @@ export default async function (fastify: FastifyInstance) {
         db.execute('SELECT COALESCE(SUM(view_count), 0) as total FROM posts'),
         db.execute('SELECT COUNT(*) as count FROM comments'),
         db.execute("SELECT COUNT(*) as count FROM comments WHERE is_approved = 0"),
-        db.execute("SELECT COUNT(*) as count FROM posts WHERE status = 'draft'")
+        db.execute("SELECT COUNT(*) as count FROM posts WHERE status = 'draft'"),
+        db.execute('SELECT COUNT(*) as count FROM series')
       ])
 
     const stats: BlogStats & {
       totalComments: number
       pendingComments: number
       totalDrafts: number
+      totalSeries: number
     } = {
       totalPosts: Number(postsResult.rows[0]?.count || 0),
       totalCategories: Number(catsResult.rows[0]?.count || 0),
@@ -61,7 +63,8 @@ export default async function (fastify: FastifyInstance) {
       totalViews: Number(viewsResult.rows[0]?.total || 0),
       totalComments: Number(commentsResult.rows[0]?.count || 0),
       pendingComments: Number(pendingResult.rows[0]?.count || 0),
-      totalDrafts: Number(draftsResult.rows[0]?.count || 0)
+      totalDrafts: Number(draftsResult.rows[0]?.count || 0),
+      totalSeries: Number(seriesResult.rows[0]?.count || 0)
     }
 
     const response: ApiResponse<typeof stats> = {

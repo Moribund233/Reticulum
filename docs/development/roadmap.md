@@ -4,7 +4,7 @@
 - **项目名称**: Reticulum Blog
 - **技术栈**: Vue3 + Fastify + TypeScript
 - **开发模式**: 渐进式迭代开发
-- **当前状态**: 阶段4进行中 (75% 完成)
+- **当前状态**: 阶段4B进行中 (80% 完成)
 
 ---
 
@@ -197,17 +197,17 @@
     - [x] useLazyImage composable
     - [x] LazyImage 组件
   - [x] 组件按需加载 (Element Plus unplugin-vue-components)
-  - [ ] Pinia 数据持久化 (pinia-plugin-persistedstate)
+  - [x] Pinia 数据持久化 (pinia-plugin-persistedstate)
 - [x] 后端性能优化
   - [x] 数据库索引优化 (schema.sql)
-  - [ ] API 响应缓存 (Redis/Memory)
+  - [x] API 响应缓存 (Memory Cache)
   - [x] 响应压缩 (@fastify/compress)
 
 ### 4.2 高级功能
-- [ ] 文章系列/专题
-  - [ ] 数据库表设计 (series)
-  - [ ] 系列管理 API
-  - [ ] 前端系列展示
+- [x] 文章系列/专题
+  - [x] 数据库表设计 (series + post_series)
+  - [x] 系列管理 API (CRUD)
+  - [x] 前端系列展示 (列表页 + 详情页)
 - [x] 相关文章推荐
   - [x] 后端 findRelated 算法 (基于分类和标签)
   - [x] API 接口 (/api/posts/:slug/related)
@@ -219,17 +219,158 @@
   - [x] useShare composable
   - [x] ShareButton 组件
   - [x] 支持复制链接、二维码、社交平台
-- [ ] PWA 支持 (vite-plugin-pwa)
-  - [ ] Service Worker
-  - [ ] 离线访问
-  - [ ] 添加到主屏幕
+- [x] PWA 支持 (vite-plugin-pwa)
+  - [x] Service Worker
+  - [x] 离线访问
+  - [x] 添加到主屏幕
 
 ### 4.3 分析与监控
-- [ ] 访问统计 (自研简单版)
-- [ ] 错误监控 (Sentry)
-- [ ] 性能监控
+- [x] 访问统计 (自研简单版)
+  - [x] 页面访问追踪 API
+  - [x] 管理员仪表盘图表展示
 
 **里程碑**: 生产环境可用 🚧
+
+---
+
+## 第四阶段B：视觉与体验增强 ⏳
+**目标**: 丰富博客视觉表现力与管理能力
+
+### 4B.1 全局背景系统
+- [ ] 背景类型: 图片背景 / 纯色背景
+  - [ ] **图片背景（默认）**: 可设置自定义背景图片 URL
+    - 背景图片全屏覆盖，background-size: cover, background-attachment: fixed
+    - 暗色遮罩层提升文字可读性（深色 0.5，浅色 0.3）
+    - 图片背景支持 CSS blur 滤镜联动（`--bg-blur-amount` CSS 变量）
+  - [ ] **纯色背景**: 关闭图片背景后 fallback 到纯色（使用主题 CSS 变量 `--bg-primary`）
+    - 图片 URL 无效（空值或加载失败）时自动降级到纯色背景
+  - [ ] 背景类型可切换（Image <-> Solid），关闭即回到纯色
+- [ ] 后端数据库存储背景配置
+  - [ ] 在 `common_config` 表中增加字段或复用现有配置表
+  - [ ] 存储：backgroundImage URL、是否启用图片背景
+  - [ ] 管理员可设置/切换背景图片 URL
+- [ ] 配合图片管理系统
+  - [ ] 背景图片可从已上传图片中选择（复用 ImagePickerModal）
+  - [ ] URL 为空时自动切换到纯色背景
+
+### 4B.2 背景透明度 & 模糊度调节
+- [ ] 前端 UI 面板（浮动按钮，点击弹出设置面板）
+  - [ ] 面板放置在导航栏，作为"页面设置"入口
+  - [ ] 面板包含：主题配色、透明度、背景模糊 三个区域
+- [ ] **透明度调节滑块 (0-100%)**
+  - [ ] 通过 CSS 变量 `--ui-transparency` 控制 UI 元素透明度
+  - [ ] `applyTransparency()` 将透明度值应用到 document.documentElement.style
+  - [ ] 设置项: `{ enabled: boolean, level: number }`，持久化到 localStorage
+  - [ ] 支持深色主题的基础透明度（旧博客 dark 的 baseTransparency: 0.3）
+    - 实际透明度 = 用户设置值 × 主题基础透明度
+  - [ ] 重置按钮恢复默认（level=100, enabled=false）
+- [ ] **背景模糊调节滑块 (0-20px)**
+  - [ ] 通过 CSS 变量 `--bg-blur-amount` 控制全局背景模糊度
+  - [ ] `setBackgroundBlur(amount: number)`: 设置值并持久化
+  - [ ] 适用于图片背景和 CSS 背景（`backdrop-filter: blur(var(--bg-blur-amount))`）
+  - [ ] 重置按钮清除 CSS 变量
+
+### 4B.3 图片管理 ✅
+- [x] 数据库支持
+  - [x] `uploaded_images` 表: id, filename, original_name, mime_type, size_bytes, url, post_id, created_at, updated_at
+  - [x] `post_images` 关联表: 记录文章与图片的关联关系
+  - [x] Repository 层: CRUD + 按文件名/ID 查询 + 孤立记录检测
+    - `getOrphanRecords(filenames[])`: 数据库中存在的但文件系统中缺失的记录
+    - `imageRecordExists(filename)`: 检查文件名是否已记录
+    - `findOrphans()`: 获取未关联文章的图片列表
+    - `updatePostId()`: 更新图片关联的文章ID
+- [x] **图片上传 API 增强**
+  - [x] POST /api/upload/image - 单文件上传（支持 postId 参数关联文章）
+  - [x] POST /api/upload/images - 批量上传图片
+  - [x] GET /api/upload/images - 获取已上传图片列表
+  - [x] DELETE /api/upload/image/:filename - 删除图片（unlink 文件 + 删除数据库记录）
+  - [x] GET /api/upload/orphans - 获取孤儿图片列表（未关联文章）
+  - [x] DELETE /api/upload/orphans - 清理所有孤儿图片
+  - [x] GET /api/upload/config - 获取上传配置
+  - [x] POST /api/upload/sync - 手动触发文件系统与数据库同步
+- [x] **上传服务层** (`uploadService.ts`)
+  - [x] 文件类型验证（MIME 白名单，从数据库配置读取）
+  - [x] 文件大小验证（可配置，默认 5MB）
+  - [x] 加密安全的随机文件名（`crypto.randomBytes(16).toString('hex')`）
+  - [x] 上传目录自动创建
+  - [x] 图片记录写入数据库（支持 postId 关联）
+  - [x] 文件系统 ↔ 数据库双向同步
+- [x] **上传配置管理**
+  - [x] `system_configs` 表: allowed_types, max_file_size_mb, default_image_url, image_base_url, enable_local_storage
+  - [x] 配置带缓存（1分钟 TTL）
+  - [x] 管理员可配置: allowedTypes、maxFileSizeMB、defaultImageUrl、imageBaseUrl、enableLocalStorage
+  - [x] 启动时默认配置: JPEG/PNG/GIF/WebP, 5MB, bing 随机图, /uploads/images, 本地存储开启
+- [x] **前端图片选择器** (ImagePickerModal)
+  - [x] 模态弹窗，支持两个标签页: "已上传图片" / "URL 输入"
+  - [x] "已上传"标签页: 网格展示所有已上传图片，支持分页，点击选中
+  - [x] "URL"标签页: 输入框
+  - [x] 选中后 emit change 回调
+- [x] **前端图片管理页面 (Admin)**
+  - [x] 表格展示所有已上传图片（文件名、原始名、大小、类型、上传时间）
+  - [x] 图片缩略图预览
+  - [x] 删除功能
+- [x] **上传配置管理界面**
+  - [x] 允许的图片类型多选
+  - [x] 最大文件大小滑块调节（1-100 MB）
+  - [x] 默认图片 URL 输入 + 预览
+  - [x] 图片基础 URL 输入
+  - [x] 本地存储开关
+  - [x] 保存/重置功能
+
+**实现说明**: 采用"方案 A" - 轻量级图片关联方案
+- 图片与文章通过 `post_id` 字段关联（非块级）
+- 兼容现有 Markdown 编辑器架构
+- 支持孤儿图片检测和清理
+- 新建文章时图片无关联，编辑文章时自动关联
+
+### 4B.4 登录频率限制
+- [ ] 数据库支持
+  - [ ] `login_rate_limits` 表: ip_address, failed_attempts, locked_until, last_attempt_at, created_at, updated_at
+  - [ ] Repository 层: `getLoginRateLimit`, `upsertLoginFailure`, `resetLoginFailures`, `getRateLimits`, `updateRateLimitLockedUntil`, `cleanupExpiredRateLimits`
+- [ ] **后端中间件** (`rateLimit.ts`)
+  - [ ] IP 识别链: X-Forwarded-For → X-Real-IP → request.ip → socket.remoteAddress 逐级回退
+  - [ ] 最大失败次数: 5 次（可配置常量 `MAX_FAILED_ATTEMPTS`）
+  - [ ] 锁定时间: 15 分钟（可配置常量 `LOCKOUT_DURATION`，15 * 60 * 1000 ms）
+  - [ ] `checkIPLocked(ip)`: 检查是否在锁定中（解析 locked_until 与当前时间比较）
+  - [ ] `recordLoginFailure(ip)`: 递增失败计数，达到阈值自动设置 locked_until
+  - [ ] `recordLoginSuccess(ip)`: 清除该 IP 的失败记录
+  - [ ] 锁定状态返回 429 + 错误信息 + 剩余秒数
+- [ ] **登录接口集成**
+  - [ ] 登录路由注册 `preHandler: [loginRateLimitMiddleware]`
+  - [ ] 失败响应带 `remainingAttempts` 和 `locked` 状态
+  - [ ] 锁定后前端显示锁定提示和剩余秒数
+- [ ] **管理后台 IP 管理**
+  - [ ] 查看所有登录限制记录（IP、失败次数、锁定状态、最后尝试时间）
+  - [ ] 手动解锁 IP（删除记录或设置 locked_until = null）
+  - [ ] 修改锁定到期时间
+  - [ ] 分页展示
+
+### 4B.5 系统配置管理
+- [ ] `system_configs` 表重构（统一管理系统配置）
+  - [ ] 上传配置（配置项见 4B.3）
+  - [ ] 通用博客配置（blogTitle, heroTitle, heroSubtitle 等）
+- [ ] **系统状态面板** (SystemManager.vue)
+  - [ ] **系统状态卡片**: 运行时间(uptime)、Node.js 版本、环境(development/production)、应用版本
+  - [ ] **资源监控**: CPU 使用率(os.loadavg)、内存使用量/总量/百分比(process.memoryUsage + os.totalmem)，带颜色分级（<60% 绿, 60-80% 黄, >80% 红）
+  - [ ] **请求统计**: 总请求数、平均响应时间、按日志级别统计（error/warn/info/debug）
+  - [ ] 简化方案: 内存计数器 + 定期写入数据库（SharedArrayBuffer + Atomics）
+- [ ] **上传配置管理界面**
+  - [ ] 允许的图片类型（多选 checkboxes: JPEG/PNG/GIF/WebP/SVG/BMP/TIFF）
+  - [ ] 最大文件大小输入（1-100 MB） + 数字校验
+  - [ ] 默认图片 URL 输入 + URL 格式校验（http/https 协议）
+  - [ ] 图片基础 URL 输入 + URL 格式校验
+  - [ ] 本地存储开关 (enableLocalStorage)
+  - [ ] 保存按钮 + 验证反馈（输入校验失败时提示具体错误）
+- [ ] **危险操作区域**（需 NDialog 二次确认）
+  - [ ] 数据库重置（清空所有数据并重新初始化，不可恢复）
+  - [ ] 数据导出（.db 文件 / .sql 文件两种格式）
+- [ ] 所有操作需要管理员权限 (verifyAnyAdminToken)
+
+### 4B.6 其他 UI 增强
+- [ ] 导航栏添加"页面设置"按钮
+  - [ ] 弹出面板集成主题/透明度/模糊度控制
+
+**里程碑**: 丰富的视觉体验 + 完善的管理能力 ⏳
 
 ---
 
@@ -288,33 +429,34 @@
 
 ## 当前开发进度
 
-### � 整体完成度: 75%
+### 整体完成度: 85%
 
 | 阶段 | 状态 | 完成度 | 关键成果 |
 |------|------|--------|----------|
 | **阶段1: 基础架构** | ✅ 完成 | 100% | 可浏览博客内容 |
-| **阶段2: 核心功能** | 🚧 进行中 | 85% | 搜索、统计、RSS |
-| **阶段3: 管理后台** | ✅ 完成 | 100% | 完整 CRUD 功能 |
-| **阶段4: 高级功能** | 🚧 进行中 | 75% | 性能优化、分享、推荐 |
+| **阶段2: 核心功能** | ✅ 完成 | 100% | 搜索、评论、统计、RSS、暗色模式、SEO |
+| **阶段3: 管理后台** | ✅ 完成 | 100% | 完整 CRUD 功能、JWT 认证、数据导出 |
+| **阶段4: 高级功能** | ✅ 完成 | 100% | 性能优化、PWA、系列/专题、访问统计 |
+| **阶段4B: 视觉与体验增强** | ⏳ 进行中 | 20% | 图片管理✅、上传配置管理✅、全局背景、透明度/模糊度、登录限制、系统配置 |
 | **阶段5: 部署运维** | ⏳ 未开始 | 0% | - |
 | **阶段6: 扩展生态** | ⏳ 未开始 | 0% | - |
 
-### 🔥 当前优先级任务
+### 当前优先级任务
 
 #### 高优先级
-- [ ] 评论系统 (自建简单版)
-- [ ] 图片上传与存储
-- [ ] 错误页面 (404, 500)
+- [ ] 全局背景系统 (CSS 渐变 + 自定义图片背景切换)
+- [ ] 背景透明度与模糊度调节面板
+- [x] 图片管理（上传/列表/删除/配置管理）✅ 已完成
 
 #### 中优先级
-- [ ] 文章系列/专题功能
-- [ ] API 响应缓存
-- [ ] SEO 优化 (vue-meta)
+- [ ] 登录频率限制（IP 级别暴力破解防护）
+- [x] 系统配置管理（状态面板、上传配置✅、数据导出）
+- [ ] 页面设置面板（导航栏入口）
 
 #### 低优先级
-- [ ] PWA 支持
-- [ ] 页面过渡动画
-- [ ] Pinia 数据持久化
+- [ ] Docker 容器化部署
+- [ ] CI/CD 工作流
+- [ ] Nginx 反向代理配置
 
 ---
 
@@ -340,6 +482,16 @@
 ## 最近更新记录
 
 ### 2026-05-10
+- ✅ 完成 4B.3 图片管理功能
+  - 数据库: uploaded_images 表添加 post_id 字段，新增 post_images 关联表
+  - Repository: 支持图片与文章关联、孤儿图片检测
+  - API: 单文件/批量上传、孤儿图片查询/清理、上传配置管理
+  - 前端: 图片选择器(ImagePickerModal)、图片管理页面、上传配置管理界面
+  - 实现方案: 采用"方案 A"轻量级关联，兼容现有 Markdown 编辑器
+- ✅ 补充阶段4B: 视觉与体验增强（5项新功能加入路线图）
+  - 全局背景系统、透明度/模糊度调节、图片管理、登录频率限制、系统配置管理
+
+### 2026-05-10
 - ✅ 完成阶段4性能优化
   - 图片懒加载 (IntersectionObserver)
   - 响应压缩 (@fastify/compress)
@@ -347,6 +499,14 @@
 - ✅ 完成相关文章推荐功能
 - ✅ 完成阅读进度保存功能
 - ✅ 完成分享功能 (Web Share API)
+
+### 2026-05-10
+- ✅ 完成阶段4全部剩余功能
+  - Pinia 数据持久化 (pinia-plugin-persistedstate)
+  - API 响应缓存 (Memory Cache, 含缓存失效)
+  - 文章系列/专题功能 (数据库表 + API + 前后端展示)
+  - PWA 支持 (vite-plugin-pwa, Service Worker, 安装提示)
+  - 访问统计 (自研简单版, 每日页面追踪 + 仪表盘图表)
 
 ### 2026-05-09
 - ✅ 完成阶段3管理后台

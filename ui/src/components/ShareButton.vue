@@ -3,10 +3,7 @@ import { ref } from 'vue'
 import { useShare, generateQRCode, type ShareData } from '@/composables/useShare'
 import {
   Share,
-  Link,
-  ChatDotRound,
-  Postcard,
-  Close
+  Link
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 

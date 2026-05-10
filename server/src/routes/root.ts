@@ -7,7 +7,7 @@ import { ApiResponse, BlogStats } from '../types/index.js'
  * @param fastify Fastify 实例
  */
 export default async function (fastify: FastifyInstance) {
-  
+
   /**
    * 健康检查端点
    * @route GET /
@@ -37,6 +37,82 @@ export default async function (fastify: FastifyInstance) {
         uptime: process.uptime(),
         timestamp: new Date().toISOString()
       },
+      timestamp: new Date().toISOString()
+    })
+  })
+
+  /**
+   * 记录页面访问
+   * @route POST /api/analytics/track
+   */
+  fastify.post('/analytics/track', {
+    schema: {
+      tags: ['Analytics'],
+      summary: '记录页面访问',
+      description: '记录页面访问数据',
+      body: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: '页面路径' }
+        },
+        required: ['path']
+      }
+    }
+  }, async (request: FastifyRequest<{ Body: { path: string } }>, reply: FastifyReply) => {
+    const { path } = request.body
+    const today = new Date().toISOString().split('T')[0]
+    const db = getClient()
+
+    await db.execute({
+      sql: `INSERT INTO page_views (path, date, count) VALUES (?, ?, 1)
+        ON CONFLICT(path, date) DO UPDATE SET count = count + 1`,
+      args: [path, today]
+    })
+
+    return reply.send({ success: true, timestamp: new Date().toISOString() })
+  })
+
+  /**
+   * 获取访问统计（管理员）
+   * @route GET /api/analytics/views
+   */
+  fastify.get('/analytics/views', {
+    schema: {
+      tags: ['Analytics'],
+      summary: '获取访问统计',
+      description: '获取页面访问统计数据（需要管理员权限）',
+      security: [{ bearerAuth: [] }],
+      querystring: {
+        type: 'object',
+        properties: {
+          days: { type: 'integer', default: 30, description: '统计天数' }
+        }
+      }
+    },
+    preHandler: [fastify.authenticate]
+  }, async (request: FastifyRequest, reply: FastifyReply) => {
+    const query = request.query as { days?: string }
+    const days = Math.min(365, Math.max(1, parseInt(query.days || '30', 10) || 30))
+    const db = getClient()
+
+    const result = await db.execute({
+      sql: `SELECT date, SUM(count) as count FROM page_views
+        WHERE date >= date('now', ?)
+        GROUP BY date ORDER BY date ASC`,
+      args: [`-${days} days`]
+    })
+
+    const totalResult = await db.execute('SELECT COALESCE(SUM(count), 0) as total FROM page_views')
+    const total = Number(totalResult.rows[0]?.total || 0)
+
+    const dailyViews = result.rows.map(row => ({
+      date: String(row.date),
+      count: Number(row.count)
+    }))
+
+    return reply.send({
+      success: true,
+      data: { total, dailyViews },
       timestamp: new Date().toISOString()
     })
   })

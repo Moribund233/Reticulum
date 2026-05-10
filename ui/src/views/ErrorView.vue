@@ -8,7 +8,7 @@ interface Props {
   message?: string
 }
 
-const props = withDefaults(defineProps<Props>(), {
+withDefaults(defineProps<Props>(), {
   code: 500,
   title: '服务器错误',
   message: '抱歉，服务器出现了一些问题。请稍后再试，或联系管理员。'

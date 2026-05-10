@@ -19,8 +19,8 @@ async function loadData() {
       pageSize: pageSize.value,
       approved: filterMode.value,
     })
-    comments.value = (res as any).data || []
-    total.value = (res as any).pagination?.total || 0
+    comments.value = res.data || []
+    total.value = res.pagination?.total || 0
   } catch (e) {
     console.error('加载评论失败:', e)
   } finally {
@@ -66,8 +66,8 @@ function confirmDelete(comment: Comment) {
   ).then(() => handleDelete(comment.id)).catch(() => {})
 }
 
-function handleFilterChange(val: string) {
-  filterMode.value = val as any
+function handleFilterChange(val: string | number | boolean | undefined) {
+  filterMode.value = (val as string) as 'all' | 'approved' | 'pending'
   page.value = 1
   loadData()
 }

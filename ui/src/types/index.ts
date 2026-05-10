@@ -17,6 +17,11 @@ export interface Post {
   categoryId?: string
   category?: Category
   tags?: Tag[]
+  series?: {
+    id: string
+    title: string
+    slug: string
+  }
   author?: {
     id: string
     name: string
@@ -155,4 +160,27 @@ export interface BlogStats {
   totalComments: number
   pendingComments: number
   totalDrafts: number
+  totalSeries: number
+}
+
+/**
+ * 系列/专题类型定义
+ */
+export interface Series {
+  id: string
+  title: string
+  slug: string
+  description?: string
+  coverImage?: string
+  sortOrder: number
+  postCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * 系列详情（含文章列表）
+ */
+export interface SeriesDetail extends Series {
+  posts: Post[]
 }

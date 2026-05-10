@@ -4,6 +4,7 @@ import type {
   Category,
   Tag,
   Comment,
+  Series,
   BlogStats,
   BackendApiResponse,
   BackendPaginatedResponse
@@ -129,20 +130,51 @@ export function deleteComment(id: string): Promise<BackendApiResponse<null>> {
 }
 
 /** 图片上传 */
-export function uploadImage(file: File): Promise<BackendApiResponse<{
+export function uploadImage(file: File, postId?: string): Promise<BackendApiResponse<{
   url: string
   filename: string
   originalName: string
   size: number
   mimeType: string
+  postId?: string
 }>> {
   const formData = new FormData()
   formData.append('file', file)
-  return request.post('/upload/image', formData, {
+  const url = postId ? `/upload/image?postId=${encodeURIComponent(postId)}` : '/upload/image'
+  return request.post(url, formData, {
     headers: {
       'Content-Type': 'multipart/form-data'
     }
   })
+}
+
+/** 系列管理 */
+export function createAdminSeries(data: {
+  title: string
+  slug: string
+  description?: string
+  coverImage?: string
+  sortOrder?: number
+}): Promise<BackendApiResponse<Series>> {
+  return request.post('/admin/series', data)
+}
+
+export function updateAdminSeries(
+  id: string,
+  data: {
+    title?: string
+    slug?: string
+    description?: string
+    coverImage?: string
+    sortOrder?: number
+    postIds?: string[]
+  }
+): Promise<BackendApiResponse<Series>> {
+  return request.put(`/admin/series/${id}`, data)
+}
+
+export function deleteAdminSeries(id: string): Promise<BackendApiResponse<null>> {
+  return request.delete(`/admin/series/${id}`)
 }
 
 /** 数据导出 */
@@ -161,4 +193,21 @@ export function exportMarkdown(status: 'all' | 'published' | 'draft' = 'all'): P
     params: { status },
     responseType: 'blob'
   })
+}
+
+/** 上传配置管理 */
+export interface UploadConfig {
+  allowedTypes: string[]
+  maxFileSizeMB: number
+  defaultImageUrl: string
+  imageBaseUrl: string
+  enableLocalStorage: boolean
+}
+
+export function getAdminUploadConfig(): Promise<BackendApiResponse<UploadConfig>> {
+  return request.get('/admin/config/upload')
+}
+
+export function updateAdminUploadConfig(config: Partial<UploadConfig>): Promise<BackendApiResponse<null>> {
+  return request.put('/admin/config/upload', config)
 }

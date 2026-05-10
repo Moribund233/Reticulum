@@ -4,13 +4,16 @@ import { getStats } from '@/api/admin'
 import { useRouter } from 'vue-router'
 import {
   Document, Collection, PriceTag, View,
-  ChatDotSquare, Edit, Clock
+  ChatDotSquare, Edit, Clock, FolderOpened, DataLine
 } from '@element-plus/icons-vue'
+import { getViewStats } from '@/composables/useAnalytics'
 import type { BlogStats } from '@/types'
 
 const router = useRouter()
 const stats = ref<BlogStats | null>(null)
 const loading = ref(true)
+const visitTotal = ref(0)
+const dailyViews = ref<{ date: string; count: number }[]>([])
 
 interface StatCard {
   title: string
@@ -31,6 +34,7 @@ function buildCards(s: BlogStats): StatCard[] {
     { title: '总浏览量', value: s.totalViews, icon: View, color: '#a855f7' },
     { title: '评论总数', value: s.totalComments, icon: ChatDotSquare, color: '#f56c6c', path: '/admin/comments' },
     { title: '待审核评论', value: s.pendingComments, icon: Clock, color: '#e6a23c', path: '/admin/comments' },
+    { title: '系列/专题', value: s.totalSeries || 0, icon: FolderOpened, color: '#a855f7', path: '/admin/series' },
   ]
 }
 
@@ -49,6 +53,14 @@ onMounted(async () => {
     console.error('获取统计数据失败:', e)
   } finally {
     loading.value = false
+  }
+
+  try {
+    const viewsRes = await getViewStats(14)
+    visitTotal.value = viewsRes.data.total
+    dailyViews.value = viewsRes.data.dailyViews
+  } catch {
+    // 静默失败
   }
 })
 </script>
@@ -86,6 +98,34 @@ onMounted(async () => {
         </el-card>
       </el-col>
     </el-row>
+
+    <!-- 访问统计 -->
+    <el-card shadow="never" class="visit-stats">
+      <template #header>
+        <div class="card-header">
+          <span><el-icon><DataLine /></el-icon> 访问统计（近 14 天）</span>
+          <span class="visit-total">总计: {{ visitTotal }} 次访问</span>
+        </div>
+      </template>
+      <div class="visit-chart">
+        <div class="bar-chart">
+          <div
+            v-for="day in dailyViews"
+            :key="day.date"
+            class="bar-item"
+            :title="`${day.date}: ${day.count} 次访问`"
+          >
+            <div
+              class="bar"
+              :style="{
+                height: Math.max(4, (day.count / Math.max(...dailyViews.map(d => d.count), 1)) * 120) + 'px'
+              }"
+            />
+            <span class="bar-label">{{ day.date.slice(5) }}</span>
+          </div>
+        </div>
+      </div>
+    </el-card>
 
     <!-- 快捷操作 -->
     <el-card shadow="never" class="quick-actions">
@@ -186,5 +226,63 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.visit-stats {
+  margin-top: 20px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.visit-total {
+  font-size: 0.85rem;
+  color: var(--el-text-color-secondary);
+}
+
+.visit-chart {
+  overflow-x: auto;
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 160px;
+  padding-top: 20px;
+}
+
+.bar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 24px;
+}
+
+.bar {
+  width: 100%;
+  max-width: 32px;
+  background: linear-gradient(to top, #409eff, #79bbff);
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+  min-height: 4px;
+}
+
+.bar-label {
+  font-size: 0.7rem;
+  color: var(--el-text-color-secondary);
+  writing-mode: vertical-lr;
+  font-size: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .bar-label {
+    writing-mode: horizontal-tb;
+  }
 }
 </style>

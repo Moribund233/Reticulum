@@ -238,7 +238,9 @@ async function handleContentImageUpload(file: UploadRawFile) {
 
   uploadingImage.value = true
   try {
-    const res = await uploadImage(file)
+    // 如果是编辑模式，传入文章ID关联图片
+    const postId = isEdit.value ? (route.params.id as string) : undefined
+    const res = await uploadImage(file, postId)
     if (res.success) {
       // 在光标位置插入图片
       const imageMarkdown = `\n![${file.name}](${res.data.url})\n`
@@ -268,7 +270,9 @@ async function handleCoverImageUpload(file: UploadRawFile) {
 
   coverUploading.value = true
   try {
-    const res = await uploadImage(file)
+    // 如果是编辑模式，传入文章ID关联图片
+    const postId = isEdit.value ? (route.params.id as string) : undefined
+    const res = await uploadImage(file, postId)
     if (res.success) {
       form.value.coverImage = res.data.url
       ElMessage.success('封面图片上传成功')

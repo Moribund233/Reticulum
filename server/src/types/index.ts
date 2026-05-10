@@ -143,6 +143,11 @@ export interface Post {
     name: string
     slug: string
   }[]
+  series?: {
+    id: string
+    title: string
+    slug: string
+  }
 }
 
 /**
@@ -270,4 +275,57 @@ export interface BlogStats {
   totalCategories: number
   totalTags: number
   totalViews: number
+  totalSeries?: number
+  totalComments?: number
+  pendingComments?: number
+  totalDrafts?: number
 }
+
+/**
+ * 系列/专题类型
+ */
+export interface Series {
+  id: string
+  title: string
+  slug: string
+  description?: string
+  coverImage?: string
+  sortOrder: number
+  postCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * 系列详情（包含文章列表）
+ */
+export interface SeriesDetail extends Series {
+  posts: PostListItem[]
+}
+
+/**
+ * 创建系列输入
+ */
+export interface CreateSeriesInput {
+  id: string
+  title: string
+  slug: string
+  description?: string
+  coverImage?: string
+  sortOrder?: number
+}
+
+/**
+ * 更新系列输入
+ */
+export interface UpdateSeriesInput {
+  title?: string
+  slug?: string
+  description?: string
+  coverImage?: string
+  sortOrder?: number
+  postIds?: string[]
+}
+
+// 导出上传相关类型
+export * from './upload.js'

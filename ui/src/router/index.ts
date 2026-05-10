@@ -36,6 +36,16 @@ const router = createRouter({
       component: () => import('@/views/SearchView.vue'),
     },
     {
+      path: '/series',
+      name: 'series',
+      component: () => import('@/views/SeriesListView.vue'),
+    },
+    {
+      path: '/series/:slug',
+      name: 'series-detail',
+      component: () => import('@/views/SeriesDetailView.vue'),
+    },
+    {
       path: '/about',
       name: 'about',
       component: () => import('@/views/HomeView.vue'),
@@ -111,10 +121,28 @@ const router = createRouter({
           meta: { title: '评论管理' },
         },
         {
+          path: 'series',
+          name: 'admin-series',
+          component: () => import('@/views/admin/SeriesManageView.vue'),
+          meta: { title: '系列管理' },
+        },
+        {
+          path: 'images',
+          name: 'admin-images',
+          component: () => import('@/views/admin/ImageManagerView.vue'),
+          meta: { title: '图片管理' },
+        },
+        {
           path: 'export',
           name: 'admin-export',
           component: () => import('@/views/admin/ExportView.vue'),
           meta: { title: '数据导出' },
+        },
+        {
+          path: 'upload-config',
+          name: 'admin-upload-config',
+          component: () => import('@/views/admin/UploadConfigView.vue'),
+          meta: { title: '上传配置' },
         },
       ],
     },

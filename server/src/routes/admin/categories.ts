@@ -47,6 +47,8 @@ export default async function (fastify: FastifyInstance) {
       description
     })
 
+    fastify.cache.clear('categories:')
+
     return reply.status(201).send({
       success: true,
       data: category,
@@ -132,6 +134,8 @@ export default async function (fastify: FastifyInstance) {
         timestamp: new Date().toISOString()
       })
     }
+
+    fastify.cache.clear('categories:')
 
     return reply.send({
       success: true,

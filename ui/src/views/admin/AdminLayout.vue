@@ -3,8 +3,8 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
-  Monitor, Edit, Document, Collection, PriceTag,
-  ChatDotSquare, Setting, Expand, Fold, Download
+  Monitor, Document, Collection, PriceTag,
+  ChatDotSquare, Setting, Expand, Fold, Download, FolderOpened, Picture, Upload
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -24,6 +24,9 @@ const menuItems: MenuItem[] = [
   { path: '/admin/categories', name: '分类管理', icon: Collection },
   { path: '/admin/tags', name: '标签管理', icon: PriceTag },
   { path: '/admin/comments', name: '评论管理', icon: ChatDotSquare },
+  { path: '/admin/series', name: '系列管理', icon: FolderOpened },
+  { path: '/admin/images', name: '图片管理', icon: Picture },
+  { path: '/admin/upload-config', name: '上传配置', icon: Upload },
   { path: '/admin/export', name: '数据导出', icon: Download },
 ]
 

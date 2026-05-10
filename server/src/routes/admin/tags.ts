@@ -37,6 +37,8 @@ export default async function (fastify: FastifyInstance) {
 
     const tag = await tagsRepo.create({ id: randomUUID(), name, slug })
 
+    fastify.cache.clear('tags:')
+
     return reply.status(201).send({
       success: true,
       data: tag,
@@ -121,6 +123,8 @@ export default async function (fastify: FastifyInstance) {
         timestamp: new Date().toISOString()
       })
     }
+
+    fastify.cache.clear('tags:')
 
     return reply.send({
       success: true,

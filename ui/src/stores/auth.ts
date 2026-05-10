@@ -8,7 +8,7 @@ import type { User, LoginResponse } from '@/types'
  */
 export const useAuthStore = defineStore('auth', () => {
   // 状态
-  const token = ref<string | null>(localStorage.getItem('token'))
+  const token = ref<string | null>(null)
   const user = ref<User | null>(null)
   const loading = ref(false)
 
@@ -29,7 +29,6 @@ export const useAuthStore = defineStore('auth', () => {
       const data = res.data as LoginResponse
       token.value = data.token
       user.value = data.user as User
-      localStorage.setItem('token', data.token)
       return true
     } catch {
       return false
@@ -50,7 +49,6 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       token.value = null
       user.value = null
-      localStorage.removeItem('token')
       return false
     }
   }
@@ -61,7 +59,6 @@ export const useAuthStore = defineStore('auth', () => {
   function logout() {
     token.value = null
     user.value = null
-    localStorage.removeItem('token')
   }
 
   return {
@@ -74,5 +71,11 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     fetchUser,
     logout
+  }
+}, {
+  persist: {
+    key: 'auth',
+    storage: localStorage,
+    pick: ['token', 'user']
   }
 })

@@ -40,6 +40,9 @@ export default async function (fastify: FastifyInstance) {
       }
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
+    const cached = fastify.cache.get<ApiResponse<Tag[]>>('tags:all')
+    if (cached) return reply.send(cached)
+
     const tags = await tagsRepo.findAll()
 
     const response: ApiResponse<Tag[]> = {
@@ -48,6 +51,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set('tags:all', response, 300_000)
     return reply.send(response)
   })
 

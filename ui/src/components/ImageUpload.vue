@@ -54,7 +54,7 @@ function beforeUpload(file: UploadRawFile) {
 }
 
 // 上传成功
-function handleSuccess(response: any) {
+function handleSuccess(response: { success: boolean; data?: { url: string }; error?: string }) {
   uploading.value = false
   if (response.success && response.data?.url) {
     emit('update:modelValue', response.data.url)
@@ -68,7 +68,7 @@ function handleSuccess(response: any) {
 }
 
 // 上传失败
-function handleError(error: any) {
+function handleError(error: { message?: string }) {
   uploading.value = false
   const message = error?.message || '上传失败，请检查网络连接'
   ElMessage.error(message)

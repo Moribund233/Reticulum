@@ -92,6 +92,8 @@ export default async function (fastify: FastifyInstance) {
       tagIds: body.tagIds
     })
 
+    fastify.cache.clear('posts:')
+
     return reply.status(201).send({
       success: true,
       data: post,
@@ -192,6 +194,8 @@ export default async function (fastify: FastifyInstance) {
       })
     }
 
+    fastify.cache.clear('posts:')
+
     return reply.send({
       success: true,
       data: post,
@@ -229,6 +233,8 @@ export default async function (fastify: FastifyInstance) {
         timestamp: new Date().toISOString()
       })
     }
+
+    fastify.cache.clear('posts:')
 
     return reply.send({
       success: true,

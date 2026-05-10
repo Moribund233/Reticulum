@@ -18,10 +18,17 @@ const request: AxiosInstance = axios.create({
  */
 request.interceptors.request.use(
   (config) => {
-    // 可以在这里添加 token
-    const token = localStorage.getItem('token')
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+    // 从 localStorage 读取 token（与 pinia-plugin-persistedstate 一致）
+    const persisted = localStorage.getItem('auth')
+    if (persisted) {
+      try {
+        const { token } = JSON.parse(persisted)
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`
+        }
+      } catch {
+        // 解析失败时忽略
+      }
     }
     return config
   },
@@ -54,13 +61,16 @@ request.interceptors.response.use(
 export function get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
   // 如果配置了 responseType 为 blob，返回原始响应
   if (config?.responseType === 'blob') {
+    let token: string | null = null
+    try {
+      const persisted = localStorage.getItem('auth')
+      if (persisted) token = JSON.parse(persisted).token
+    } catch { /* ignore */ }
+    const headers: Record<string, string> = { ...config.headers as Record<string, string> }
+    if (token) headers.Authorization = `Bearer ${token}`
     return axios.get(config.baseURL || request.defaults.baseURL + url, {
       ...config,
-      headers: {
-        ...request.defaults.headers,
-        ...config.headers,
-        Authorization: `Bearer ${localStorage.getItem('token')}`
-      }
+      headers
     }).then(res => res.data as T)
   }
   return request.get(url, config) as Promise<T>

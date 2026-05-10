@@ -249,9 +249,9 @@ export async function isDatabaseInitialized(): Promise<boolean> {
   try {
     const db = getClient()
     const result = await db.execute(
-      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('posts', 'categories', 'tags', 'users', 'comments')"
+      "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('posts', 'categories', 'tags', 'users', 'comments', 'series')"
     )
-    return result.rows.length >= 5
+    return result.rows.length >= 6
   } catch {
     return false
   }
@@ -264,9 +264,11 @@ export async function isDatabaseInitialized(): Promise<boolean> {
 export async function resetDatabase(): Promise<void> {
   const db = getClient()
 
+  await db.execute('DELETE FROM post_series')
   await db.execute('DELETE FROM post_tags')
   await db.execute('DELETE FROM comments')
   await db.execute('DELETE FROM posts')
+  await db.execute('DELETE FROM series')
   await db.execute('DELETE FROM tags')
   await db.execute('DELETE FROM categories')
   await db.execute('DELETE FROM users')

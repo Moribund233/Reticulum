@@ -31,6 +31,7 @@ function handleSearch() {
 const navItems = [
   { name: '首页', path: '/' },
   { name: '算法', path: '/category/algorithm' },
+  { name: '系列', path: '/series' },
   { name: '归档', path: '/archive' },
   { name: '相册', path: '/gallery' },
   { name: 'Hello', path: '/about' },

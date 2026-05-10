@@ -91,6 +91,10 @@ export default async function (fastify: FastifyInstance) {
     const pageSize = Math.min(100, Math.max(1, request.query.pageSize || 10))
     const { category, tag } = request.query
 
+    const cacheKey = `posts:list:${page}:${pageSize}:${category || ''}:${tag || ''}`
+    const cached = fastify.cache.get<PaginatedResponse<PostListItem>>(cacheKey)
+    if (cached) return reply.send(cached)
+
     const result = await postsRepo.findAll(page, pageSize, {
       status: 'published',
       category,
@@ -104,6 +108,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set(cacheKey, response, 30_000)
     return reply.send(response)
   })
 
@@ -169,6 +174,10 @@ export default async function (fastify: FastifyInstance) {
   }>, reply: FastifyReply) => {
     const limit = Math.min(20, Math.max(1, request.query.limit || 5))
 
+    const cacheKey = `posts:featured:${limit}`
+    const cached = fastify.cache.get<ApiResponse<PostListItem[]>>(cacheKey)
+    if (cached) return reply.send(cached)
+
     const featuredPosts = await postsRepo.findFeatured(limit)
 
     const response: ApiResponse<PostListItem[]> = {
@@ -177,6 +186,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set(cacheKey, response, 120_000)
     return reply.send(response)
   })
 
@@ -263,6 +273,10 @@ export default async function (fastify: FastifyInstance) {
   }, async (request: FastifyRequest<{ Params: { slug: string } }>, reply: FastifyReply) => {
     const { slug } = request.params
 
+    const cacheKey = `posts:detail:${slug}`
+    const cached = fastify.cache.get<ApiResponse<unknown>>(cacheKey)
+    if (cached) return reply.send(cached)
+
     const post = await postsRepo.findBySlug(slug)
 
     if (!post) {
@@ -284,6 +298,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set(cacheKey, response, 60_000)
     return reply.send(response)
   })
 
@@ -521,6 +536,10 @@ export default async function (fastify: FastifyInstance) {
     const { slug } = request.params
     const limit = Math.min(10, Math.max(1, request.query.limit || 5))
 
+    const cacheKey = `posts:related:${slug}:${limit}`
+    const cached = fastify.cache.get<ApiResponse<unknown>>(cacheKey)
+    if (cached) return reply.send(cached)
+
     const post = await postsRepo.findBySlug(slug)
 
     if (!post) {
@@ -539,6 +558,7 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     }
 
+    fastify.cache.set(cacheKey, response, 300_000)
     return reply.send(response)
   })
 }

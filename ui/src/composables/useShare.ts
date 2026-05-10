@@ -62,7 +62,7 @@ export function useShare() {
     try {
       await navigator.clipboard.writeText(url)
       return true
-    } catch (e) {
+    } catch {
       // 降级方案
       try {
         const textarea = document.createElement('textarea')

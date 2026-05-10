@@ -13,7 +13,8 @@ defineProps<Props>()
  * @param date - 日期字符串
  * @returns 格式化后的日期
  */
-function formatDate(date: string): string {
+function formatDate(date: string | undefined): string {
+  if (!date) return ''
   return new Date(date).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',

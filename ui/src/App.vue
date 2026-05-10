@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useTheme } from '@/composables/useTheme'
+import { useAnalytics } from '@/composables/useAnalytics'
+import PwaUpdatePrompt from '@/components/PwaUpdatePrompt.vue'
 
-/**
- * 初始化应用
- */
+useAnalytics()
+
 onMounted(() => {
-  // 初始化主题
   const { initTheme } = useTheme()
   initTheme()
 })
@@ -18,6 +18,7 @@ onMounted(() => {
       <component :is="Component" />
     </transition>
   </router-view>
+  <PwaUpdatePrompt />
 </template>
 
 <style>

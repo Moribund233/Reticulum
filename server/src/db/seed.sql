@@ -224,3 +224,23 @@ export function useCounter(initialValue = 0) {
 INSERT INTO post_tags (post_id, tag_id) VALUES
   ('770e8400-e29b-41d4-a716-446655440002', '660e8400-e29b-41d4-a716-446655440002'),
   ('770e8400-e29b-41d4-a716-446655440002', '660e8400-e29b-41d4-a716-446655440009');
+
+-- ============================================
+-- 4B阶段：系统配置初始数据
+-- ============================================
+
+-- 上传配置
+INSERT INTO system_configs (key, value) VALUES
+  ('upload.allowedTypes', '["image/jpeg","image/png","image/gif","image/webp"]'),
+  ('upload.maxFileSizeMB', '5'),
+  ('upload.defaultImageUrl', 'https://www.bing.com/th?id=OHR.ZafraCastle_ROW1465653487_1920x1080.jpg'),
+  ('upload.imageBaseUrl', '/uploads/images'),
+  ('upload.enableLocalStorage', 'true');
+
+-- 博客通用配置
+INSERT INTO system_configs (key, value) VALUES
+  ('blog.title', 'Reticulum Blog'),
+  ('blog.heroTitle', 'Reticulum'),
+  ('blog.heroSubtitle', '一个基于 Vue3 + Fastify 的现代博客系统'),
+  ('blog.backgroundImage', ''),
+  ('blog.backgroundEnabled', 'false');

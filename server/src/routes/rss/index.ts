@@ -23,6 +23,12 @@ export default async function (fastify: FastifyInstance) {
       }
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
+    const cached = fastify.cache.get<string>('rss:xml')
+    if (cached) {
+      reply.header('Content-Type', 'application/xml; charset=utf-8')
+      return reply.send(cached)
+    }
+
     const siteUrl = process.env.SITE_URL || 'http://localhost:3000'
     const siteName = process.env.SITE_NAME || 'Reticulum Blog'
     const siteDescription = process.env.SITE_DESCRIPTION || '一个基于 Vue3 + Fastify 的个人博客'
@@ -65,6 +71,8 @@ export default async function (fastify: FastifyInstance) {
     ${rssItems}
   </channel>
 </rss>`
+
+    fastify.cache.set('rss:xml', rssXml, 600_000)
 
     reply.header('Content-Type', 'application/xml; charset=utf-8')
     return reply.send(rssXml)
