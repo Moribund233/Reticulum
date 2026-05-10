@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppNavbar from '@/components/AppNavbar.vue'
 import CategoryList from '@/components/CategoryList.vue'
@@ -7,10 +7,30 @@ import PostCard from '@/components/PostCard.vue'
 import RecentPosts from '@/components/RecentPosts.vue'
 import { getPostsByCategory, getPosts } from '@/api/posts'
 import { getCategories } from '@/api/categories'
+import { useCategorySEO, useTagSEO } from '@/composables/useSEO'
 import type { Post, Category } from '@/types'
 
 const route = useRoute()
 const router = useRouter()
+
+// 设置 SEO
+const currentCategoryData = computed(() => {
+  const category = categories.value.find(c => c.slug === currentCategory.value)
+  return category
+})
+
+const currentTagData = computed(() => {
+  if (route.name === 'tag') {
+    return {
+      name: route.params.slug as string,
+      slug: route.params.slug as string
+    }
+  }
+  return undefined
+})
+
+useCategorySEO(currentCategoryData)
+useTagSEO(currentTagData)
 
 const posts = ref<Post[]>([])
 const categories = ref<Category[]>([])

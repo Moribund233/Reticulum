@@ -74,7 +74,7 @@ export default async function (fastify: FastifyInstance) {
       })
     }
 
-    const comments = await commentsRepo.findByPostId(postId, { approvedOnly: true })
+    const comments = await commentsRepo.findByPostId(postId, { onlyApproved: true })
     const count = await commentsRepo.countByPostId(postId, true)
 
     return reply.send({

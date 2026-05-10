@@ -1,255 +1,171 @@
 import { useHead } from '@vueuse/head'
-import { computed, unref } from 'vue'
-import type { MaybeRef, ComputedRef } from 'vue'
-import { config } from '@/config'
+import { computed, unref, type MaybeRef } from 'vue'
 
-/**
- * SEO 配置选项
- */
 export interface SEOOptions {
-  title?: MaybeRef<string> | ComputedRef<string | undefined>
-  description?: MaybeRef<string> | ComputedRef<string | undefined>
-  keywords?: MaybeRef<string[]> | ComputedRef<string[] | undefined>
-  author?: MaybeRef<string> | ComputedRef<string | undefined>
-  ogTitle?: MaybeRef<string> | ComputedRef<string | undefined>
-  ogDescription?: MaybeRef<string> | ComputedRef<string | undefined>
-  ogImage?: MaybeRef<string> | ComputedRef<string | undefined>
-  ogUrl?: MaybeRef<string> | ComputedRef<string | undefined>
-  twitterCard?: MaybeRef<'summary' | 'summary_large_image'> | ComputedRef<'summary' | 'summary_large_image' | undefined>
-  canonical?: MaybeRef<string> | ComputedRef<string | undefined>
-  noindex?: MaybeRef<boolean> | ComputedRef<boolean | undefined>
+  title?: MaybeRef<string>
+  description?: MaybeRef<string>
+  keywords?: MaybeRef<string[]>
+  author?: MaybeRef<string>
+  image?: MaybeRef<string>
+  url?: MaybeRef<string>
+  type?: MaybeRef<'website' | 'article'>
+  publishedTime?: MaybeRef<string>
+  modifiedTime?: MaybeRef<string>
+  tags?: MaybeRef<string[]>
+  noindex?: MaybeRef<boolean>
 }
 
-/**
- * 默认 SEO 配置
- */
-const DEFAULT_SEO = {
-  siteName: config.appTitle,
-  description: config.appDescription,
+const siteConfig = {
+  name: 'Reticulum Blog',
+  description: '一个基于 Vue3 + Fastify 的现代博客系统',
+  url: import.meta.env.VITE_APP_URL || 'http://localhost:5173',
   author: 'Reticulum',
-  url: 'https://reticulum.com'
+  twitterHandle: '@reticulum'
 }
 
-/**
- * 使用 SEO 组合式函数
- * @param options SEO 配置选项
- */
 export function useSEO(options: SEOOptions = {}) {
   const {
     title,
     description,
     keywords,
     author,
-    ogTitle,
-    ogDescription,
-    ogImage,
-    ogUrl,
-    twitterCard,
-    canonical,
-    noindex
+    image,
+    url,
+    type = 'website',
+    publishedTime,
+    modifiedTime,
+    tags,
+    noindex = false
   } = options
 
-  // 计算页面标题
   const pageTitle = computed(() => {
     const t = unref(title)
-    return t ? `${t} | ${DEFAULT_SEO.siteName}` : DEFAULT_SEO.siteName
+    return t ? `${t} | ${siteConfig.name}` : siteConfig.name
   })
 
-  // 计算描述
-  const pageDescription = computed(() => {
-    return unref(description) || DEFAULT_SEO.description
+  const pageDescription = computed(() => unref(description) || siteConfig.description)
+  const pageImage = computed(() => unref(image) || `${siteConfig.url}/og-image.png`)
+  const pageUrl = computed(() => {
+    const u = unref(url)
+    return u ? `${siteConfig.url}${u}` : siteConfig.url
   })
-
-  // 计算关键词
+  const pageType = computed(() => unref(type))
   const pageKeywords = computed(() => {
-    const k = unref(keywords)
-    return k?.join(', ') || '博客,技术,Vue3,Fastify'
+    const k = unref(keywords) || []
+    const t = unref(tags) || []
+    return [...k, ...t].join(', ')
   })
+  const pageAuthor = computed(() => unref(author) || siteConfig.author)
+  const pageNoindex = computed(() => unref(noindex))
 
-  // 计算作者
-  const pageAuthor = computed(() => {
-    return unref(author) || DEFAULT_SEO.author
-  })
-
-  // 计算 OG 标题
-  const pageOgTitle = computed(() => {
-    return unref(ogTitle) || unref(title) || DEFAULT_SEO.siteName
-  })
-
-  // 计算 OG 描述
-  const pageOgDescription = computed(() => {
-    return unref(ogDescription) || pageDescription.value
-  })
-
-  // 计算 OG 图片
-  const pageOgImage = computed(() => {
-    return unref(ogImage) || '/og-image.png'
-  })
-
-  // 计算 OG URL
-  const pageOgUrl = computed(() => {
-    return unref(ogUrl) || DEFAULT_SEO.url
-  })
-
-  // 计算 Twitter Card
-  const pageTwitterCard = computed(() => {
-    return unref(twitterCard) || 'summary'
-  })
-
-  // 计算 Canonical URL
-  const pageCanonical = computed(() => {
-    return unref(canonical) || DEFAULT_SEO.url
-  })
-
-  // 计算是否禁止索引
-  const pageNoindex = computed(() => {
-    return unref(noindex) || false
-  })
-
-  // 使用 useHead 设置元数据
   useHead({
     title: pageTitle,
     meta: [
-      // 基础元数据
+      // 基础 Meta
       { name: 'description', content: pageDescription },
       { name: 'keywords', content: pageKeywords },
       { name: 'author', content: pageAuthor },
+      { name: 'robots', content: computed(() => pageNoindex.value ? 'noindex, nofollow' : 'index, follow') },
 
       // Open Graph
-      { property: 'og:title', content: pageOgTitle },
-      { property: 'og:description', content: pageOgDescription },
-      { property: 'og:image', content: pageOgImage },
-      { property: 'og:url', content: pageOgUrl },
-      { property: 'og:type', content: 'website' },
-      { property: 'og:site_name', content: DEFAULT_SEO.siteName },
+      { property: 'og:title', content: pageTitle },
+      { property: 'og:description', content: pageDescription },
+      { property: 'og:type', content: pageType },
+      { property: 'og:url', content: pageUrl },
+      { property: 'og:image', content: pageImage },
+      { property: 'og:site_name', content: siteConfig.name },
+      { property: 'og:locale', content: 'zh_CN' },
 
       // Twitter Card
-      { name: 'twitter:card', content: pageTwitterCard },
-      { name: 'twitter:title', content: pageOgTitle },
-      { name: 'twitter:description', content: pageOgDescription },
-      { name: 'twitter:image', content: pageOgImage },
+      { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:title', content: pageTitle },
+      { name: 'twitter:description', content: pageDescription },
+      { name: 'twitter:image', content: pageImage },
+      { name: 'twitter:site', content: siteConfig.twitterHandle },
 
-      // 机器人控制
-      ...(pageNoindex.value
-        ? [{ name: 'robots', content: 'noindex, nofollow' }]
-        : [{ name: 'robots', content: 'index, follow' }])
+      // 文章特定
+      ...(unref(type) === 'article' ? [
+        { property: 'article:author', content: pageAuthor },
+        { property: 'article:published_time', content: computed(() => unref(publishedTime) || '') },
+        { property: 'article:modified_time', content: computed(() => unref(modifiedTime) || '') },
+        ...(unref(tags) || []).map(tag => ({ property: 'article:tag', content: tag }))
+      ] : [])
     ],
     link: [
-      // Canonical URL
-      { rel: 'canonical', href: pageCanonical }
+      { rel: 'canonical', href: pageUrl }
     ]
   })
-
-  return {
-    pageTitle,
-    pageDescription,
-    pageKeywords,
-    pageAuthor,
-    pageOgTitle,
-    pageOgDescription,
-    pageOgImage,
-    pageOgUrl,
-    pageTwitterCard,
-    pageCanonical,
-    pageNoindex
-  }
 }
 
-/**
- * 设置首页 SEO
- */
 export function useHomeSEO() {
-  return useSEO({
+  useSEO({
     title: '首页',
-    description: 'Reticulum Blog - 一个基于 Vue3 + Fastify 的现代化博客系统，分享技术文章、编程心得',
-    keywords: ['博客', '技术', 'Vue3', 'Fastify', 'TypeScript', '前端开发', '后端开发']
+    description: siteConfig.description,
+    type: 'website'
   })
 }
 
-/**
- * 设置文章详情页 SEO
- * @param post 文章数据
- */
-export function usePostSEO(post: ComputedRef<{
+export function usePostSEO(post: MaybeRef<{
   title: string
   excerpt?: string
   slug: string
   coverImage?: string
   tags?: { name: string }[]
+  publishedAt?: string
+  updatedAt?: string
 } | undefined>) {
-  return useSEO({
-    title: computed(() => post.value?.title),
-    description: computed(() => post.value?.excerpt || ''),
-    keywords: computed(() => post.value?.tags?.map(t => t.name) || []),
-    ogTitle: computed(() => post.value?.title),
-    ogDescription: computed(() => post.value?.excerpt || ''),
-    ogImage: computed(() => post.value?.coverImage),
-    ogUrl: computed(() => `https://reticulum.com/post/${post.value?.slug}`),
-    twitterCard: 'summary_large_image',
-    canonical: computed(() => `https://reticulum.com/post/${post.value?.slug}`)
+  const postData = computed(() => unref(post))
+
+  useSEO({
+    title: computed(() => postData.value?.title || '文章'),
+    description: computed(() => postData.value?.excerpt || siteConfig.description),
+    type: 'article',
+    url: computed(() => postData.value ? `/post/${postData.value.slug}` : ''),
+    image: computed(() => postData.value?.coverImage),
+    tags: computed(() => postData.value?.tags?.map(t => t.name) || []),
+    publishedTime: computed(() => postData.value?.publishedAt),
+    modifiedTime: computed(() => postData.value?.updatedAt)
   })
 }
 
-/**
- * 设置分类页 SEO
- * @param category 分类数据
- */
 export function useCategorySEO(category: MaybeRef<{
   name: string
   description?: string
   slug: string
-}>) {
-  const categoryRef = computed(() => unref(category))
+} | undefined>) {
+  const categoryData = computed(() => unref(category))
 
-  return useSEO({
-    title: computed(() => `分类：${categoryRef.value?.name}`),
-    description: computed(() => categoryRef.value?.description || `浏览 ${categoryRef.value?.name} 分类下的所有文章`),
-    keywords: computed(() => [categoryRef.value?.name || '']),
-    ogTitle: computed(() => `分类：${categoryRef.value?.name}`),
-    ogUrl: computed(() => `https://reticulum.com/category/${categoryRef.value?.slug}`),
-    canonical: computed(() => `https://reticulum.com/category/${categoryRef.value?.slug}`)
+  useSEO({
+    title: computed(() => categoryData.value?.name || '分类'),
+    description: computed(() => categoryData.value?.description || `浏览 ${categoryData.value?.name || ''} 分类下的文章`),
+    type: 'website',
+    url: computed(() => categoryData.value ? `/category/${categoryData.value.slug}` : '')
   })
 }
 
-/**
- * 设置搜索页 SEO
- * @param query 搜索关键词
- */
+export function useTagSEO(tag: MaybeRef<{
+  name: string
+  slug: string
+} | undefined>) {
+  const tagData = computed(() => unref(tag))
+
+  useSEO({
+    title: computed(() => tagData.value?.name || '标签'),
+    description: computed(() => `浏览 ${tagData.value?.name || ''} 标签下的文章`),
+    type: 'website',
+    url: computed(() => tagData.value ? `/tag/${tagData.value.slug}` : '')
+  })
+}
+
 export function useSearchSEO(query: MaybeRef<string>) {
-  const queryRef = computed(() => unref(query))
+  const searchQuery = computed(() => unref(query))
 
-  return useSEO({
-    title: computed(() => (queryRef.value ? `搜索：${queryRef.value}` : '搜索')),
-    description: computed(() =>
-      queryRef.value
-        ? `搜索 "${queryRef.value}" 的结果`
-        : '搜索博客文章'
-    ),
-    keywords: computed(() => (queryRef.value ? [queryRef.value] : [])),
-    ogTitle: computed(() => (queryRef.value ? `搜索：${queryRef.value}` : '搜索')),
-    ogUrl: 'https://reticulum.com/search',
-    canonical: 'https://reticulum.com/search',
-    noindex: true // 搜索结果页不索引
-  })
-}
-
-/**
- * 设置错误页 SEO
- * @param code 错误代码
- */
-export function useErrorSEO(code: MaybeRef<number>) {
-  const codeRef = computed(() => unref(code))
-
-  const messages: Record<number, string> = {
-    404: '页面未找到',
-    500: '服务器错误',
-    403: '访问被拒绝',
-    401: '未授权'
-  }
-
-  return useSEO({
-    title: computed(() => messages[codeRef.value] || '错误'),
-    description: computed(() => `发生 ${codeRef.value} 错误`),
-    noindex: true // 错误页不索引
+  useSEO({
+    title: computed(() => searchQuery.value ? `"${searchQuery.value}" 的搜索结果` : '搜索'),
+    description: computed(() => searchQuery.value
+      ? `搜索 "${searchQuery.value}" 的相关文章`
+      : '搜索博客文章'),
+    type: 'website',
+    url: computed(() => searchQuery.value ? `/search?q=${encodeURIComponent(searchQuery.value)}` : '/search')
   })
 }

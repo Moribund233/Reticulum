@@ -441,4 +441,104 @@ export default async function (fastify: FastifyInstance) {
       timestamp: new Date().toISOString()
     })
   })
+
+  /**
+   * 获取相关文章推荐
+   * @route GET /api/posts/:slug/related
+   */
+  fastify.get('/:slug/related', {
+    schema: {
+      tags: ['Posts'],
+      summary: '获取相关文章',
+      description: '根据文章分类和标签获取相关推荐文章',
+      params: {
+        type: 'object',
+        properties: {
+          slug: { type: 'string' }
+        },
+        required: ['slug']
+      },
+      querystring: {
+        type: 'object',
+        properties: {
+          limit: { type: 'integer', default: 5, minimum: 1, maximum: 10 }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  title: { type: 'string' },
+                  slug: { type: 'string' },
+                  excerpt: { type: 'string' },
+                  coverImage: { type: 'string' },
+                  viewCount: { type: 'integer' },
+                  likeCount: { type: 'integer' },
+                  createdAt: { type: 'string' },
+                  category: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      slug: { type: 'string' }
+                    }
+                  },
+                  author: {
+                    type: 'object',
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      avatar: { type: 'string' }
+                    }
+                  }
+                }
+              }
+            },
+            timestamp: { type: 'string' }
+          }
+        },
+        404: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    }
+  }, async (request: FastifyRequest<{
+    Params: { slug: string }
+    Querystring: { limit?: number }
+  }>, reply: FastifyReply) => {
+    const { slug } = request.params
+    const limit = Math.min(10, Math.max(1, request.query.limit || 5))
+
+    const post = await postsRepo.findBySlug(slug)
+
+    if (!post) {
+      return reply.status(404).send({
+        success: false,
+        error: '文章不存在',
+        timestamp: new Date().toISOString()
+      })
+    }
+
+    const relatedPosts = await postsRepo.findRelated(post.id, limit)
+
+    const response: ApiResponse<typeof relatedPosts> = {
+      success: true,
+      data: relatedPosts,
+      timestamp: new Date().toISOString()
+    }
+
+    return reply.send(response)
+  })
 }

@@ -52,6 +52,17 @@ request.interceptors.response.use(
  * @returns Promise<T>
  */
 export function get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  // 如果配置了 responseType 为 blob，返回原始响应
+  if (config?.responseType === 'blob') {
+    return axios.get(config.baseURL || request.defaults.baseURL + url, {
+      ...config,
+      headers: {
+        ...request.defaults.headers,
+        ...config.headers,
+        Authorization: `Bearer ${localStorage.getItem('token')}`
+      }
+    }).then(res => res.data as T)
+  }
   return request.get(url, config) as Promise<T>
 }
 

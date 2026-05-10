@@ -57,3 +57,16 @@ export function getPostsByTag(
 ): Promise<PaginatedResponse<Post>> {
   return get<PaginatedResponse<Post>>(`/posts?tag=${tagSlug}&page=${page}&pageSize=${pageSize}`)
 }
+
+/**
+ * 获取相关文章推荐
+ * @param slug - 文章 slug
+ * @param limit - 数量限制
+ * @returns Promise<ApiResponse<Post[]>>
+ */
+export function getRelatedPosts(
+  slug: string,
+  limit: number = 5
+): Promise<ApiResponse<Post[]>> {
+  return get<ApiResponse<Post[]>>(`/posts/${slug}/related?limit=${limit}`)
+}

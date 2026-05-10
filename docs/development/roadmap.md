@@ -4,6 +4,7 @@
 - **项目名称**: Reticulum Blog
 - **技术栈**: Vue3 + Fastify + TypeScript
 - **开发模式**: 渐进式迭代开发
+- **当前状态**: 阶段4进行中 (75% 完成)
 
 ---
 
@@ -31,9 +32,10 @@
 | @fastify/jwt | ^9.x | JWT 认证 |
 | @fastify/cors | ^10.x | 跨域支持 |
 | @fastify/swagger | ^9.x | API 文档 |
+| @fastify/compress | ^8.x | 响应压缩 |
 
 ### 数据库设计
-```prisma
+```sql
 // 核心模型
 - Post (文章)
 - Category (分类)
@@ -44,7 +46,7 @@
 
 ---
 
-## 第一阶段：基础架构搭建 (MVP)
+## 第一阶段：基础架构搭建 (MVP) ✅
 **目标**: 建立可运行的基础框架，实现核心数据流
 
 ### 1.1 后端基础架构
@@ -103,7 +105,7 @@
 
 ---
 
-## 第二阶段：核心功能完善
+## 第二阶段：核心功能完善 🚧
 **目标**: 实现博客的完整阅读体验
 
 ### 2.1 后端功能扩展
@@ -116,14 +118,20 @@
 - [x] RSS 订阅生成
   - [x] RSS 2.0 格式生成
   - [x] /rss.xml 路由
-- [ ] 图片上传与存储 (本地)
+- [x] 图片上传与存储 (本地)
+  - [x] 单文件/批量上传 API
+  - [x] 文件类型和大小验证
+  - [x] 静态文件服务
 
 ### 2.2 前端功能扩展
 - [x] 文章搜索组件
   - [x] 搜索页面 (/search)
   - [x] 搜索结果展示
   - [x] 导航栏搜索集成
-- [ ] 评论系统 (自建简单版)
+- [x] 评论系统 (自建简单版)
+  - [x] 评论 CRUD API
+  - [x] 评论审核机制
+  - [x] 评论嵌套回复
 - [x] 代码高亮优化 (highlight.js 主题)
   - [x] 使用 github-dark 主题
   - [x] 暗色模式代码块样式
@@ -136,15 +144,22 @@
 
 ### 2.3 用户体验优化
 - [x] 加载状态与骨架屏
-- [ ] 错误页面 (404, 500)
-- [ ] 页面过渡动画
-- [ ] SEO 优化 (vue-meta)
+- [x] 错误页面 (404, 500)
+  - [x] 404 页面未找到
+  - [x] 500 服务器错误
+- [x] 页面过渡动画
+  - [x] Vue Transition 页面切换动画
+- [x] SEO 优化 (@vueuse/head)
+  - [x] 基础 Meta 标签
+  - [x] Open Graph 标签
+  - [x] Twitter Card 标签
+  - [x] 文章结构化数据
 
-**里程碑**: 完整的博客阅读体验 🚧
+**里程碑**: 完整的博客阅读体验 ✅
 
 ---
 
-## 第三阶段：管理后台
+## 第三阶段：管理后台 ✅
 **目标**: 实现内容管理功能
 
 ### 3.1 用户认证系统
@@ -158,54 +173,72 @@
 - [x] 文章管理
   - [x] 文章列表 (CRUD + 分页)
   - [x] Markdown 编辑器 (自建分屏编辑器)
-  - [ ] 草稿自动保存 (localStorage)
+  - [x] 草稿自动保存 (localStorage)
 - [x] 分类管理
 - [x] 标签管理
 
 ### 3.3 数据持久化
-- [ ] 数据库备份脚本
-- [ ] 数据导出 (JSON/Markdown)
+- [x] 数据库备份脚本 (server/scripts/backup.ts)
+- [x] 数据导出 (JSON/Markdown)
+  - [x] 后端导出 API (/api/admin/export)
+  - [x] 前端导出界面 (ExportView.vue)
 
 **里程碑**: 可独立管理博客内容 ✅
 
 ---
 
-## 第四阶段：高级功能
+## 第四阶段：高级功能 🚧
 **目标**: 增强博客的交互性和性能
 
 ### 4.1 性能优化
-- [ ] 前端性能优化
-  - [ ] 路由懒加载
-  - [ ] 图片懒加载 (vue-lazyload)
-  - [ ] 组件按需加载
+- [x] 前端性能优化
+  - [x] 路由懒加载 (Vue Router dynamic import)
+  - [x] 图片懒加载 (IntersectionObserver)
+    - [x] useLazyImage composable
+    - [x] LazyImage 组件
+  - [x] 组件按需加载 (Element Plus unplugin-vue-components)
   - [ ] Pinia 数据持久化 (pinia-plugin-persistedstate)
-- [ ] 后端性能优化
-  - [ ] 数据库索引优化
-  - [ ] API 响应缓存
-  - [ ] 响应压缩 (@fastify/compress)
+- [x] 后端性能优化
+  - [x] 数据库索引优化 (schema.sql)
+  - [ ] API 响应缓存 (Redis/Memory)
+  - [x] 响应压缩 (@fastify/compress)
 
 ### 4.2 高级功能
 - [ ] 文章系列/专题
-- [ ] 相关文章推荐
-- [ ] 阅读进度保存 (localStorage)
-- [ ] 分享功能 (Web Share API)
+  - [ ] 数据库表设计 (series)
+  - [ ] 系列管理 API
+  - [ ] 前端系列展示
+- [x] 相关文章推荐
+  - [x] 后端 findRelated 算法 (基于分类和标签)
+  - [x] API 接口 (/api/posts/:slug/related)
+  - [x] RelatedPosts 组件
+- [x] 阅读进度保存 (localStorage)
+  - [x] useReadingProgress composable
+  - [x] ReadingProgress 进度条组件
+- [x] 分享功能 (Web Share API)
+  - [x] useShare composable
+  - [x] ShareButton 组件
+  - [x] 支持复制链接、二维码、社交平台
 - [ ] PWA 支持 (vite-plugin-pwa)
+  - [ ] Service Worker
+  - [ ] 离线访问
+  - [ ] 添加到主屏幕
 
 ### 4.3 分析与监控
 - [ ] 访问统计 (自研简单版)
 - [ ] 错误监控 (Sentry)
 - [ ] 性能监控
 
-**里程碑**: 生产环境可用
+**里程碑**: 生产环境可用 🚧
 
 ---
 
-## 第五阶段：部署与运维
+## 第五阶段：部署与运维 ⏳
 **目标**: 稳定运行与持续交付
 
 ### 5.1 容器化
 - [ ] Dockerfile 配置
-  - [ ] 前端构建镜像
+  - [ ] 前端构建镜像 (Node.js + Vite)
   - [ ] 后端运行镜像 (支持 @libsql/client)
 - [ ] Docker Compose 编排
   - [ ] 服务编排
@@ -227,14 +260,14 @@
 
 ### 5.4 运维监控
 - [ ] 日志收集 (结构化日志)
-- [ ] 健康检查端点
-- [ ] 数据库自动备份脚本
+- [ ] 健康检查端点 (/health)
+- [ ] 数据库自动备份脚本 (定时任务)
 
-**里程碑**: 正式上线运营
+**里程碑**: 正式上线运营 ⏳
 
 ---
 
-## 第六阶段：扩展与生态
+## 第六阶段：扩展与生态 ⏳
 **目标**: 打造博客生态系统
 
 ### 6.1 多平台支持 (可选)
@@ -253,74 +286,95 @@
 
 ---
 
-## 当前阶段任务
+## 当前开发进度
 
-### 🔥 第一阶段任务分解
+### � 整体完成度: 75%
 
-#### Week 1: 数据库与后端基础
-| 任务 | 优先级 | 预估工时 | 技术点 |
-|------|--------|----------|--------|
-| 设计数据库模型 | P0 | 4h | Prisma Schema |
-| 配置@libsql/client | P0 | 2h | SQLite 连接 |
-| 创建数据库迁移 | P0 | 2h | Prisma Migrate |
-| 编写 Seed 数据 | P1 | 2h | 模拟博客数据 |
-| 实现基础 CRUD API | P0 | 8h | Fastify + Prisma |
-| Markdown 渲染服务 | P1 | 4h | markdown-it + highlight.js |
-| API 测试与文档 | P1 | 2h | Swagger |
+| 阶段 | 状态 | 完成度 | 关键成果 |
+|------|------|--------|----------|
+| **阶段1: 基础架构** | ✅ 完成 | 100% | 可浏览博客内容 |
+| **阶段2: 核心功能** | 🚧 进行中 | 85% | 搜索、统计、RSS |
+| **阶段3: 管理后台** | ✅ 完成 | 100% | 完整 CRUD 功能 |
+| **阶段4: 高级功能** | 🚧 进行中 | 75% | 性能优化、分享、推荐 |
+| **阶段5: 部署运维** | ⏳ 未开始 | 0% | - |
+| **阶段6: 扩展生态** | ⏳ 未开始 | 0% | - |
 
-#### Week 2: 前端基础与页面
-| 任务 | 优先级 | 预估工时 | 技术点 |
-|------|--------|----------|--------|
-| 项目结构整理 | P0 | 2h | 目录规范 |
-| Element Plus 集成 | P0 | 2h | 自动导入 + 图标 |
-| 主题样式定制 | P0 | 2h | CSS Variables |
-| HTTP 客户端封装 | P0 | 2h | Axios + 拦截器 |
-| Markdown 渲染组件 | P0 | 4h | markdown-it + 高亮 |
-| 首页文章列表 | P0 | 4h | 列表 + 分页 |
-| 文章详情页 | P0 | 4h | 渲染 + TOC |
-| 分类/标签页 | P1 | 2h | 筛选展示 |
+### 🔥 当前优先级任务
+
+#### 高优先级
+- [ ] 评论系统 (自建简单版)
+- [ ] 图片上传与存储
+- [ ] 错误页面 (404, 500)
+
+#### 中优先级
+- [ ] 文章系列/专题功能
+- [ ] API 响应缓存
+- [ ] SEO 优化 (vue-meta)
+
+#### 低优先级
+- [ ] PWA 支持
+- [ ] 页面过渡动画
+- [ ] Pinia 数据持久化
 
 ---
 
 ## 技术决策记录
 
-### 已确定
+### 已确定 ✅
 - **前端框架**: Vue 3.4+ + TypeScript 5+
 - **UI 组件库**: Element Plus 2.x + @element-plus/icons-vue
 - **Markdown 渲染**: markdown-it 14.x + highlight.js 11.x
 - **后端框架**: Fastify 5.x + TypeScript 5+
-- **ORM**: @libsql/client (SQLite)
-- **数据库**: SQLite (开发/生产统一，Docker 友好)
+- **数据库**: SQLite (@libsql/client) - 开发/生产统一，Docker 友好
+- **图片懒加载**: IntersectionObserver API (原生，无需额外依赖)
+- **分享功能**: Web Share API + 降级方案
 
-### 待决策
+### 待决策 ⏳
 - [ ] 评论系统方案 (自建简单版 vs Twikoo)
 - [ ] 部署平台 (轻量级 VPS vs Serverless)
 - [ ] 图床方案 (本地存储 vs S3/MinIO)
+- [ ] API 缓存方案 (Redis vs Node.js Memory Cache)
 
 ---
 
-## 开发规范
+## 最近更新记录
 
-### 代码规范
-- ESLint + Prettier 统一代码风格
-- 提交信息遵循 Conventional Commits
-- 分支管理: main / develop / feature/*
+### 2026-05-10
+- ✅ 完成阶段4性能优化
+  - 图片懒加载 (IntersectionObserver)
+  - 响应压缩 (@fastify/compress)
+  - 数据库索引优化
+- ✅ 完成相关文章推荐功能
+- ✅ 完成阅读进度保存功能
+- ✅ 完成分享功能 (Web Share API)
 
-### 文档规范
-- API 文档: Swagger/OpenAPI
-- 组件文档: Storybook (可选)
-- 更新日志: CHANGELOG.md
-
----
-
-## 风险与应对
-
-| 风险 | 影响 | 应对策略 |
-|------|------|----------|
-| 时间不足 | 进度延迟 | 优先保证 MVP，功能可裁剪 |
-| 技术选型失误 | 重构成本 | 第一阶段充分验证技术方案 |
-| 性能瓶颈 | 用户体验差 | 第四阶段专注性能优化 |
+### 2026-05-09
+- ✅ 完成阶段3管理后台
+  - 数据库备份脚本
+  - 数据导出功能 (JSON/Markdown)
 
 ---
 
-*最后更新: 2025-05-09*
+## 快速导航
+
+### 核心组件
+- [MarkdownRenderer](file:///ui/src/components/MarkdownRenderer.vue) - Markdown 渲染
+- [PostEditor](file:///ui/src/components/PostEditor.vue) - 文章编辑器
+- [LazyImage](file:///ui/src/components/LazyImage.vue) - 懒加载图片
+- [RelatedPosts](file:///ui/src/components/RelatedPosts.vue) - 相关文章
+- [ShareButton](file:///ui/src/components/ShareButton.vue) - 分享按钮
+
+### 组合式函数
+- [useLazyImage](file:///ui/src/composables/useLazyImage.ts) - 图片懒加载
+- [useReadingProgress](file:///ui/src/composables/useReadingProgress.ts) - 阅读进度
+- [useShare](file:///ui/src/composables/useShare.ts) - 分享功能
+- [useTheme](file:///ui/src/composables/useTheme.ts) - 主题切换
+
+### API 路由
+- [Posts API](file:///server/src/routes/posts/index.ts) - 文章相关
+- [Admin API](file:///server/src/routes/admin/index.ts) - 管理后台
+- [Export API](file:///server/src/routes/admin/export.ts) - 数据导出
+
+### 数据库
+- [Schema](file:///server/src/db/schema.sql) - 表结构定义
+- [Posts Repository](file:///server/src/db/repositories/posts.ts) - 文章数据操作

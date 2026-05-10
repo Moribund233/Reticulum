@@ -35,7 +35,7 @@ export default async function (fastify: FastifyInstance) {
       comments = result.comments
       total = result.total
     } else {
-      const result = await commentsRepo.findAll(page, pageSize, filter === 'approved')
+      const result = await commentsRepo.findAll(page, pageSize)
       comments = result.comments
       total = result.total
     }

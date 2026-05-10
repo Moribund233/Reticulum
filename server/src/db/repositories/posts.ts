@@ -677,6 +677,99 @@ export async function incrementLikeCount(id: string): Promise<void> {
   })
 }
 
+/**
+ * 获取相关文章推荐
+ * @param postId 当前文章ID
+ * @param limit 数量限制
+ * @returns 相关文章列表
+ */
+export async function findRelated(
+  postId: string,
+  limit: number = 5
+): Promise<PostListItem[]> {
+  const db = getClient()
+
+  // 获取当前文章的分类和标签
+  const currentPost = await findById(postId)
+  if (!currentPost) {
+    return []
+  }
+
+  const categoryId = currentPost.category?.id
+  const tagIds = currentPost.tags?.map(t => t.id) || []
+
+  // 构建查询：优先推荐同分类、同标签的文章
+  let sql = `
+    SELECT
+      p.id,
+      p.title,
+      p.slug,
+      p.excerpt,
+      p.cover_image,
+      p.view_count,
+      p.like_count,
+      p.created_at,
+      p.published_at,
+      c.id as category_id,
+      c.name as category_name,
+      c.slug as category_slug,
+      u.id as author_id,
+      u.display_name as author_name,
+      u.avatar as author_avatar,
+      CASE
+        WHEN p.category_id = ? THEN 3
+        WHEN EXISTS (
+          SELECT 1 FROM post_tags pt2
+          WHERE pt2.post_id = p.id AND pt2.tag_id IN (${tagIds.length > 0 ? tagIds.map(() => '?').join(',') : 'NULL'})
+        ) THEN 2
+        ELSE 1
+      END as relevance_score
+    FROM posts p
+    LEFT JOIN categories c ON p.category_id = c.id
+    LEFT JOIN users u ON p.author_id = u.id
+    WHERE p.status = 'published'
+    AND p.id != ?
+  `
+
+  const params: (string | null)[] = [categoryId || null]
+  if (tagIds.length > 0) {
+    params.push(...tagIds)
+  }
+  params.push(postId)
+
+  sql += `
+    ORDER BY relevance_score DESC, p.view_count DESC, p.created_at DESC
+    LIMIT ?
+  `
+  params.push(String(limit))
+
+  const result = await db.execute({ sql, args: params })
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    title: String(row.title),
+    slug: String(row.slug),
+    excerpt: row.excerpt ? String(row.excerpt) : undefined,
+    coverImage: row.cover_image ? String(row.cover_image) : undefined,
+    viewCount: Number(row.view_count),
+    likeCount: Number(row.like_count),
+    createdAt: String(row.created_at),
+    publishedAt: row.published_at ? String(row.published_at) : undefined,
+    category: row.category_id
+      ? {
+          id: String(row.category_id),
+          name: String(row.category_name),
+          slug: String(row.category_slug)
+        }
+      : undefined,
+    author: {
+      id: String(row.author_id),
+      name: String(row.author_name || 'Anonymous'),
+      avatar: row.author_avatar ? String(row.author_avatar) : undefined
+    }
+  }))
+}
+
 export default {
   findAll,
   findBySlug,
@@ -687,5 +780,6 @@ export default {
   update,
   remove,
   findFeatured,
-  search
+  search,
+  findRelated
 }

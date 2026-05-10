@@ -4,7 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
   Monitor, Edit, Document, Collection, PriceTag,
-  ChatDotSquare, Setting, Expand, Fold
+  ChatDotSquare, Setting, Expand, Fold, Download
 } from '@element-plus/icons-vue'
 
 const router = useRouter()
@@ -24,6 +24,7 @@ const menuItems: MenuItem[] = [
   { path: '/admin/categories', name: '分类管理', icon: Collection },
   { path: '/admin/tags', name: '标签管理', icon: PriceTag },
   { path: '/admin/comments', name: '评论管理', icon: ChatDotSquare },
+  { path: '/admin/export', name: '数据导出', icon: Download },
 ]
 
 const activeMenu = computed(() => {

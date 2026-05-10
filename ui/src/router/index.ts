@@ -45,15 +45,15 @@ const router = createRouter({
       name: 'error',
       component: () => import('@/views/ErrorView.vue'),
       props: (route) => ({
-        code: Number(route.query.code) || 404,
+        code: Number(route.query.code) || 500,
+        title: route.query.title as string,
         message: route.query.message as string
       })
     },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
-      component: () => import('@/views/ErrorView.vue'),
-      props: { code: 404 }
+      component: () => import('@/views/NotFoundView.vue'),
     },
 
     // ===== 管理后台路由 =====
@@ -109,6 +109,12 @@ const router = createRouter({
           name: 'admin-comments',
           component: () => import('@/views/admin/CommentView.vue'),
           meta: { title: '评论管理' },
+        },
+        {
+          path: 'export',
+          name: 'admin-export',
+          component: () => import('@/views/admin/ExportView.vue'),
+          meta: { title: '数据导出' },
         },
       ],
     },

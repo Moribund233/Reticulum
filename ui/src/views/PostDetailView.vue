@@ -5,8 +5,12 @@ import { ArrowLeft, Calendar, View } from '@element-plus/icons-vue'
 import AppNavbar from '@/components/AppNavbar.vue'
 import MarkdownRenderer from '@/components/MarkdownRenderer.vue'
 import CommentSection from '@/components/CommentSection.vue'
+import RelatedPosts from '@/components/RelatedPosts.vue'
+import ShareButton from '@/components/ShareButton.vue'
+import ReadingProgress from '@/components/ReadingProgress.vue'
 import { getPostBySlug } from '@/api/posts'
 import { usePostSEO } from '@/composables/useSEO'
+import { useReadingProgress } from '@/composables/useReadingProgress'
 import type { Post } from '@/types'
 
 const route = useRoute()
@@ -14,6 +18,10 @@ const router = useRouter()
 
 const post = ref<Post | null>(null)
 const loading = ref(false)
+
+// 阅读进度
+const postId = computed(() => post.value?.id || '')
+const { progress } = useReadingProgress(postId.value)
 
 // 设置文章页 SEO
 const postForSEO = computed(() => post.value ? {
@@ -73,6 +81,9 @@ onMounted(() => {
 
 <template>
   <div class="post-detail">
+    <!-- 阅读进度条 -->
+    <ReadingProgress v-if="post" :progress="progress" />
+
     <AppNavbar />
 
     <main class="main-container">
@@ -131,6 +142,18 @@ onMounted(() => {
           :show-toc="true"
           class="post-content"
         />
+
+        <!-- 分享按钮 -->
+        <div class="post-actions">
+          <ShareButton
+            :title="post.title"
+            :text="post.excerpt"
+            :url="`${window?.location?.origin || ''}/post/${post.slug}`"
+          />
+        </div>
+
+        <!-- 相关文章 -->
+        <RelatedPosts :slug="post.slug" :limit="5" />
 
         <!-- 评论区域 -->
         <CommentSection :post-id="String(post.id)" />
@@ -237,6 +260,14 @@ onMounted(() => {
 
 .post-content {
   margin-top: var(--space-xl);
+}
+
+.post-actions {
+  display: flex;
+  justify-content: center;
+  margin: var(--space-2xl) 0;
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--border-color);
 }
 
 .not-found {

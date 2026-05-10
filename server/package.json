@@ -14,7 +14,9 @@
     "test": "node --import tsx --test test/**/*.test.ts",
     "test:watch": "node --import tsx --test --watch test/**/*.test.ts",
     "lint": "eslint src/**/*.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "backup": "tsx scripts/backup.ts",
+    "backup:sql": "tsx scripts/backup.ts sql"
   },
   "keywords": [
     "fastify",

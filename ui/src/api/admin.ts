@@ -144,3 +144,21 @@ export function uploadImage(file: File): Promise<BackendApiResponse<{
     }
   })
 }
+
+/** 数据导出 */
+export function exportJson(): Promise<BackendApiResponse<{
+  posts: unknown[]
+  categories: unknown[]
+  tags: unknown[]
+  comments: unknown[]
+  exportedAt: string
+}>> {
+  return request.get('/admin/export/json')
+}
+
+export function exportMarkdown(status: 'all' | 'published' | 'draft' = 'all'): Promise<Blob> {
+  return request.get('/admin/export/markdown', {
+    params: { status },
+    responseType: 'blob'
+  })
+}
