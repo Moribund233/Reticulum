@@ -1,5 +1,5 @@
 import { ref, onMounted } from 'vue'
-import { getBackgroundConfig, getBackgroundImageOptions, type BackgroundImageOption } from '@/api/config'
+import { getBackgroundConfig, getBackgroundImageOptions, getBingImageUrl, type BackgroundImageOption } from '@/api/config'
 
 /**
  * 背景配置接口
@@ -15,6 +15,9 @@ let globalOptions: BackgroundImageOption[] = []
 let isLoading = false
 let loadPromise: Promise<void> | null = null
 
+// localStorage 中标记使用默认背景的特殊值
+const USE_DEFAULT_BACKGROUND_MARKER = '__DEFAULT__'
+
 /**
  * 背景管理组合式函数
  * 负责从后端获取背景配置并应用到页面
@@ -25,6 +28,26 @@ export function useBackground() {
   const options = ref<BackgroundImageOption[]>(globalOptions)
   const loading = ref(false)
   const error = ref<string | null>(null)
+
+  /**
+   * 从后端获取 Bing 图片的真实 URL
+   * @param random - 是否随机获取
+   * @returns Bing 图片的真实 URL
+   */
+  async function fetchBingImageUrl(random: boolean = true): Promise<string> {
+    try {
+      const res = await getBingImageUrl(random)
+      if (res.success && res.data) {
+        return res.data.url
+      }
+    } catch (err) {
+      console.error('获取 Bing 图片 URL 失败:', err)
+    }
+    // 返回默认的 API URL 作为后备
+    return random
+      ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
+      : 'https://uapis.cn/api/v1/image/bing-daily'
+  }
 
   /**
    * 应用背景配置到 DOM
@@ -109,12 +132,32 @@ export function useBackground() {
   }
 
   /**
+   * 设置使用默认背景（随机 Bing 图片）
+   */
+  async function setDefaultBackground() {
+    const imageUrl = await fetchBingImageUrl(true)
+    config.value.url = imageUrl
+    config.value.enabled = true
+    applyBackground(config.value)
+    // 保存特殊标记到 localStorage，表示使用默认背景
+    localStorage.setItem('reticulum-user-background', USE_DEFAULT_BACKGROUND_MARKER)
+  }
+
+  /**
    * 加载用户保存的背景选择
    */
-  function loadUserBackgroundPreference() {
-    const savedUrl = localStorage.getItem('reticulum-user-background')
-    if (savedUrl && config.value.enabled) {
-      config.value.url = savedUrl
+  async function loadUserBackgroundPreference() {
+    const savedValue = localStorage.getItem('reticulum-user-background')
+    if (!savedValue || !config.value.enabled) return
+
+    // 如果保存的是默认背景标记，获取新的随机图片
+    if (savedValue === USE_DEFAULT_BACKGROUND_MARKER) {
+      const imageUrl = await fetchBingImageUrl(true)
+      config.value.url = imageUrl
+      applyBackground(config.value)
+    } else {
+      // 使用保存的自定义背景 URL
+      config.value.url = savedValue
       applyBackground(config.value)
     }
   }
@@ -122,10 +165,11 @@ export function useBackground() {
   /**
    * 初始化背景
    */
-  function initBackground() {
-    fetchBackgroundConfig().then(() => {
-      loadUserBackgroundPreference()
-    })
+  async function initBackground() {
+    // 获取背景配置
+    await fetchBackgroundConfig()
+    // 加载用户偏好
+    await loadUserBackgroundPreference()
   }
 
   onMounted(() => {
@@ -151,6 +195,8 @@ export function useBackground() {
     initBackground,
     toggleBackground,
     setBackgroundImage,
+    setDefaultBackground,
     loadUserBackgroundPreference,
+    fetchBingImageUrl,
   }
 }

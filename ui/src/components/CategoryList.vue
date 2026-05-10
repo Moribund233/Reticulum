@@ -47,11 +47,13 @@ function handleSelect(slug: string) {
   position: sticky;
   top: 88px;
   height: fit-content;
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   box-shadow: var(--shadow-md);
   border: 1px solid var(--border-color);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .sidebar-title {

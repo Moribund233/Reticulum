@@ -233,7 +233,7 @@ INSERT INTO post_tags (post_id, tag_id) VALUES
 INSERT INTO system_configs (key, value) VALUES
   ('upload.allowedTypes', '["image/jpeg","image/png","image/gif","image/webp"]'),
   ('upload.maxFileSizeMB', '5'),
-  ('upload.defaultImageUrl', 'https://www.bing.com/th?id=OHR.ZafraCastle_ROW1465653487_1920x1080.jpg'),
+  ('upload.defaultImageUrl', 'https://uapis.cn/api/v1/image/bing-daily?random=true'),
   ('upload.imageBaseUrl', '/uploads/images'),
   ('upload.enableLocalStorage', 'true');
 

@@ -203,7 +203,7 @@ onMounted(() => {
 }
 
 .loading-container {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-article, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-2xl);
   box-shadow: var(--shadow-sm);

@@ -71,14 +71,14 @@ html.dark .logo-large img {
   filter: invert(1);
 }
 
-/* 卡片暗色样式 */
+/* 卡片暗色样式 - 使用 rgba 格式支持透明度调节 */
 html.dark .profile-card,
 html.dark .featured-post,
 html.dark .post-card,
 html.dark .recent-posts,
 html.dark .post-article,
 html.dark .pagination {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   box-shadow: var(--shadow-sm);
 }
 

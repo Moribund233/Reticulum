@@ -72,13 +72,15 @@ const socialLinks = [
 
 <style scoped>
 .profile-card {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
   box-shadow: var(--shadow-md);
   height: fit-content;
   position: sticky;
   top: 88px;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .profile-avatar {

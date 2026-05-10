@@ -180,7 +180,7 @@ onMounted(() => {
 }
 
 .loading-container :deep(.el-skeleton) {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   box-shadow: var(--shadow-sm);
@@ -191,9 +191,11 @@ onMounted(() => {
   justify-content: center;
   margin-top: var(--space-xl);
   padding: var(--space-lg);
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 @media (max-width: 768px) {

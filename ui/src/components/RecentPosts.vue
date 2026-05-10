@@ -56,10 +56,12 @@ function formatDate(date: string | undefined): string {
 }
 
 .recent-posts {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .sidebar-title {

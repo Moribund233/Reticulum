@@ -1,5 +1,6 @@
 import { configs } from '../db/repositories/index.js'
 import type { UploadConfig } from '../types/index.js'
+import { UapiClient } from 'uapi-sdk-typescript'
 
 /**
  * 配置服务层
@@ -15,15 +16,53 @@ interface CacheEntry<T> {
 const configCache = new Map<string, CacheEntry<unknown>>()
 const DEFAULT_CACHE_TTL = 60 * 1000 // 1分钟
 
+// uapis 客户端实例
+const uapiClient = new UapiClient('https://uapis.cn')
+
 /**
  * 默认上传配置
  */
 export const DEFAULT_UPLOAD_CONFIG: UploadConfig = {
   allowedTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
   maxFileSizeMB: 5,
-  defaultImageUrl: 'https://www.bing.com/th?id=OHR.ZafraCastle_ROW1465653487_1920x1080.jpg',
+  defaultImageUrl: 'https://uapis.cn/api/v1/image/bing-daily?random=true',
   imageBaseUrl: '/uploads/images',
   enableLocalStorage: true
+}
+
+/**
+ * 从 uapis 获取 Bing 每日图片的真实 URL
+ * @param random 是否随机获取历史图片
+ * @returns Bing 图片的真实 URL
+ */
+export async function getBingImageUrl(random: boolean = true): Promise<string> {
+  try {
+    const response = await uapiClient.image.getImageBingDaily({
+      format: 'json',
+      random: random ? 'true' : 'false',
+    })
+
+    // 解析响应获取图片 URL
+    if (response && typeof response === 'object') {
+      // uapis 返回的数据格式: { url: string, ... }
+      const data = response as { url?: string; img_url?: string; image_url?: string }
+      const imageUrl = data.url || data.img_url || data.image_url
+      if (imageUrl) {
+        return imageUrl
+      }
+    }
+
+    // 如果无法解析，返回默认的 API URL（让前端处理重定向）
+    return random
+      ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
+      : 'https://uapis.cn/api/v1/image/bing-daily'
+  } catch (error) {
+    console.error('获取 Bing 图片 URL 失败:', error)
+    // 返回默认的 API URL
+    return random
+      ? 'https://uapis.cn/api/v1/image/bing-daily?random=true'
+      : 'https://uapis.cn/api/v1/image/bing-daily'
+  }
 }
 
 /**

@@ -156,7 +156,7 @@ onMounted(() => {
 }
 
 .posts-skeleton :deep(.el-skeleton) {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
   box-shadow: var(--shadow-sm);

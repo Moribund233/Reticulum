@@ -170,12 +170,14 @@ onUnmounted(() => {
 }
 
 .featured-post {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
   display: flex;
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .featured-post:hover {

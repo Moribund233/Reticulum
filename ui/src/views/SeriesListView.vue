@@ -117,7 +117,7 @@ onMounted(loadSeries)
 }
 
 .loading-container {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-2xl);
 }
@@ -129,13 +129,15 @@ onMounted(loadSeries)
 }
 
 .series-card {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition: transform var(--transition-normal), box-shadow var(--transition-normal);
   border: 1px solid var(--border-color);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .series-card:hover {

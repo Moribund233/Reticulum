@@ -111,7 +111,7 @@ async function handleReset() {
     const defaultConfig: Partial<UploadConfig> = {
       allowedTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
       maxFileSizeMB: 5,
-      defaultImageUrl: 'https://www.bing.com/th?id=OHR.ZafraCastle_ROW1465653487_1920x1080.jpg',
+      defaultImageUrl: 'https://uapis.cn/api/v1/image/bing-daily?random=true',
       imageBaseUrl: '/uploads/images',
       enableLocalStorage: true
     }

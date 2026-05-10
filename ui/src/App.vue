@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, nextTick } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useBackground } from '@/composables/useBackground'
@@ -15,9 +15,12 @@ onMounted(() => {
   const { initBackground } = useBackground()
   initBackground()
 
-  // 初始化透明度系统，传入当前主题
-  const { initTransparency } = useTransparency()
-  initTransparency(isDark.value)
+  // 等待 DOM 更新，确保主题已应用
+  nextTick(() => {
+    // 初始化透明度系统，传入当前主题
+    const { initTransparency } = useTransparency()
+    initTransparency(isDark.value)
+  })
 })
 </script>
 

@@ -36,10 +36,12 @@ import AppNavbar from '@/components/AppNavbar.vue'
 }
 
 .about-card {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-2xl);
   border: 1px solid var(--border-color);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .about-card p {

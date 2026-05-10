@@ -25,7 +25,7 @@ import {
  */
 
 const { theme: currentTheme, isDark, setTheme } = useTheme()
-const { config: backgroundConfig, options: backgroundOptions, toggleBackground, setBackgroundImage } = useBackground()
+const { config: backgroundConfig, options: backgroundOptions, toggleBackground, setBackgroundImage, setDefaultBackground, fetchBingImageUrl } = useBackground()
 const {
   config: transparencyConfig,
   setTransparencyLevel,
@@ -44,6 +44,33 @@ const currentView = ref<'main' | 'background-list'>('main')
 const localLevel = ref(transparencyConfig.value.level)
 const localBlur = ref(0)
 
+// 默认背景预览 URL
+const defaultBackgroundPreviewUrl = ref('')
+
+// 加载默认背景预览
+async function loadDefaultBackgroundPreview() {
+  try {
+    const url = await fetchBingImageUrl(true)
+    defaultBackgroundPreviewUrl.value = url
+  } catch (error) {
+    console.error('加载默认背景预览失败:', error)
+  }
+}
+
+// 检查当前是否使用的是默认背景
+const isDefaultBackgroundActive = computed(() => {
+  // 如果 localStorage 中保存的是默认背景标记，则认为激活
+  const savedValue = localStorage.getItem('reticulum-user-background')
+  return savedValue === '__DEFAULT__'
+})
+
+// 选择默认背景（使用 useBackground 中的方法）
+async function selectDefaultBackground() {
+  await setDefaultBackground()
+  // 刷新预览图
+  await loadDefaultBackgroundPreview()
+}
+
 // 从 CSS 变量读取当前模糊度
 function getCurrentBlur(): number {
   if (typeof document === 'undefined') return 0
@@ -55,10 +82,12 @@ function getCurrentBlur(): number {
 // 初始化本地状态
 watch(
   () => visible.value,
-  (isVisible) => {
+  async (isVisible) => {
     if (isVisible) {
       localLevel.value = transparencyConfig.value.level
       localBlur.value = getCurrentBlur()
+      // 加载默认背景预览
+      await loadDefaultBackgroundPreview()
     }
   }
 )
@@ -283,13 +312,14 @@ defineExpose({
 
           <!-- 背景图片选择入口 -->
           <div
-            v-if="backgroundOptions.length > 0"
             class="setting-row setting-link"
             @click="showBackgroundList"
           >
             <div class="setting-label">
               <span>选择背景</span>
-              <span class="setting-desc">{{ backgroundOptions.length }} 张可用图片</span>
+              <span class="setting-desc">
+                {{ backgroundOptions.length > 0 ? `${backgroundOptions.length} 张可用图片` : '使用默认图片' }}
+              </span>
             </div>
             <el-icon><ArrowLeft class="rotate-180" /></el-icon>
           </div>
@@ -398,33 +428,54 @@ defineExpose({
           <span>返回设置</span>
         </div>
 
-        <!-- 图片列表 -->
-        <div class="background-grid">
+        <!-- 默认背景选项 -->
+        <div class="default-background-section">
+          <h4 class="section-subtitle">默认背景</h4>
           <div
-            v-for="option in backgroundOptions"
-            :key="option.id"
-            class="background-item"
-            :class="{ active: backgroundConfig.url === option.url }"
-            @click="selectBackground(option.url)"
+            class="background-item default-item"
+            :class="{ active: isDefaultBackgroundActive }"
+            @click="selectDefaultBackground()"
           >
             <img
-              :src="option.thumbnail || option.url"
-              :alt="option.name"
+              v-if="defaultBackgroundPreviewUrl"
+              :src="defaultBackgroundPreviewUrl"
+              alt="默认背景"
               class="background-thumb"
               loading="lazy"
             />
-            <div class="background-name">{{ option.name }}</div>
-            <div v-if="backgroundConfig.url === option.url" class="selected-indicator">
+            <div v-else class="background-thumb loading-thumb">
+              <el-icon><Picture /></el-icon>
+            </div>
+            <div class="background-name">默认背景 (随机)</div>
+            <div v-if="isDefaultBackgroundActive" class="selected-indicator">
               <el-icon><Check /></el-icon>
             </div>
           </div>
         </div>
 
-        <!-- 空状态 -->
-        <div v-if="backgroundOptions.length === 0" class="empty-state">
-          <el-icon :size="48"><Picture /></el-icon>
-          <p>暂无可用背景图片</p>
-          <span class="empty-desc">管理员尚未配置背景图片</span>
+        <!-- 管理员配置的图片列表 -->
+        <div v-if="backgroundOptions.length > 0" class="custom-background-section">
+          <h4 class="section-subtitle">自定义背景</h4>
+          <div class="background-grid">
+            <div
+              v-for="option in backgroundOptions"
+              :key="option.id"
+              class="background-item"
+              :class="{ active: backgroundConfig.url === option.url }"
+              @click="selectBackground(option.url)"
+            >
+              <img
+                :src="option.thumbnail || option.url"
+                :alt="option.name"
+                class="background-thumb"
+                loading="lazy"
+              />
+              <div class="background-name">{{ option.name }}</div>
+              <div v-if="backgroundConfig.url === option.url" class="selected-indicator">
+                <el-icon><Check /></el-icon>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </el-drawer>
@@ -789,6 +840,27 @@ defineExpose({
   justify-content: center;
   color: white;
   font-size: 0.875rem;
+}
+
+/* 默认背景和自定义背景区域 */
+.default-background-section,
+.custom-background-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.section-subtitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0;
+  padding: var(--space-xs) 0;
+}
+
+/* 默认背景项样式 */
+.default-item {
+  aspect-ratio: 16 / 9;
 }
 
 /* 空状态 */

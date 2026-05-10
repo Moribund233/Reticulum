@@ -68,3 +68,12 @@ export function getAdminBackgroundImageOptions(): Promise<BackendApiResponse<Bac
 export function updateBackgroundImageOptions(options: BackgroundImageOption[]): Promise<BackendApiResponse<null>> {
   return request.put('/admin/config/background-options', { options })
 }
+
+/**
+ * 获取 Bing 每日图片的真实 URL
+ * @param random - 是否随机获取历史图片
+ * @returns Bing 图片 URL
+ */
+export function getBingImageUrl(random: boolean = true): Promise<BackendApiResponse<{ url: string }>> {
+  return request.get('/config/bing-image', { params: { random: String(random) } })
+}

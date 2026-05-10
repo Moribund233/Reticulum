@@ -350,9 +350,11 @@ onMounted(() => {
 
 .comment-item {
   padding: var(--space-lg);
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .reply-item {

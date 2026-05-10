@@ -165,6 +165,28 @@ async function start(): Promise<void> {
     await app.listen({ port, host })
     app.log.info(`Server listening on http://${host}:${port}`)
     app.log.info(`API Documentation: http://${host}:${port}/documentation`)
+
+    // 优雅关闭处理
+    const gracefulShutdown = async (signal: string) => {
+      app.log.info(`Received ${signal}, starting graceful shutdown...`)
+      try {
+        await app.close()
+        app.log.info('Server closed successfully')
+        process.exit(0)
+      } catch (err) {
+        app.log.error({ err }, 'Error during graceful shutdown')
+        process.exit(1)
+      }
+    }
+
+    // 监听进程终止信号
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'))
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'))
+
+    // Windows 平台特殊处理
+    if (process.platform === 'win32') {
+      process.on('SIGBREAK', () => gracefulShutdown('SIGBREAK'))
+    }
   } catch (err) {
     console.error('Error starting server:', err)
     process.exit(1)

@@ -112,7 +112,7 @@ onMounted(loadSeries)
 }
 
 .loading-container {
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   padding: var(--space-2xl);
 }
@@ -122,9 +122,11 @@ onMounted(loadSeries)
   gap: var(--space-2xl);
   margin-bottom: var(--space-2xl);
   padding: var(--space-2xl);
-  background: var(--bg-primary);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-card, 1));
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
 .series-cover {
