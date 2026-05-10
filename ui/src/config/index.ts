@@ -6,8 +6,15 @@
 export const config = {
   /**
    * API 基础 URL
+   * 开发环境通过 Vite 代理转发，生产环境为实际后端地址
    */
-  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
+  apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '',
+
+  /**
+   * API 路径前缀
+   * 所有 API 请求会自动添加此前缀
+   */
+  apiPrefix: '/api',
 
   /**
    * 应用标题

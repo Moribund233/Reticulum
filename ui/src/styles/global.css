@@ -52,3 +52,63 @@ button {
   cursor: pointer;
   font-family: inherit;
 }
+
+/* ========================================
+ * 智能透明度系统 - 全局组件样式 (4B.2)
+ * ======================================== */
+
+/* Element Plus 对话框透明度适配 */
+.el-dialog {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 消息框透明度适配 */
+.el-message-box {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 下拉菜单透明度适配 */
+.el-dropdown__popper {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 选择器下拉框透明度适配 */
+.el-select__popper {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 日期选择器透明度适配 */
+.el-picker__popper {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 气泡确认框透明度适配 */
+.el-popconfirm__popper {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 通知透明度适配 */
+.el-notification {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}
+
+/* Element Plus 消息提示透明度适配 */
+.el-message {
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+}

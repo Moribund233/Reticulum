@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { Refresh } from '@element-plus/icons-vue'
 import AppNavbar from '@/components/AppNavbar.vue'
 import { getSeries } from '@/api/series'
 import type { Series } from '@/types'
@@ -8,19 +9,28 @@ import type { Series } from '@/types'
 const router = useRouter()
 const seriesList = ref<Series[]>([])
 const loading = ref(false)
+const error = ref<string | null>(null)
 
 async function loadSeries() {
   loading.value = true
+  error.value = null
   try {
     const res = await getSeries()
     if (res.success) {
       seriesList.value = res.data
+    } else {
+      error.value = res.message || '加载失败'
     }
-  } catch (error) {
-    console.error('加载系列列表失败:', error)
+  } catch (err) {
+    console.error('加载系列列表失败:', err)
+    error.value = '网络错误，请稍后重试'
   } finally {
     loading.value = false
   }
+}
+
+function retryLoad() {
+  loadSeries()
 }
 
 function goToSeries(slug: string) {
@@ -39,6 +49,21 @@ onMounted(loadSeries)
 
       <div v-if="loading" class="loading-container">
         <el-skeleton :rows="6" animated />
+      </div>
+
+      <div v-else-if="error" class="error-state">
+        <el-result
+          icon="error"
+          :title="error"
+          sub-title="点击重试按钮重新加载"
+        >
+          <template #extra>
+            <el-button type="primary" @click="retryLoad">
+              <el-icon><Refresh /></el-icon>
+              重试
+            </el-button>
+          </template>
+        </el-result>
       </div>
 
       <div v-else-if="seriesList.length === 0" class="empty-state">
@@ -151,7 +176,8 @@ onMounted(loadSeries)
   color: var(--text-tertiary);
 }
 
-.empty-state {
+.empty-state,
+.error-state {
   padding: var(--space-2xl);
 }
 

@@ -232,6 +232,16 @@ export async function getHeroSubtitle(): Promise<string> {
 }
 
 /**
+ * 背景图片选项
+ */
+export interface BackgroundImageOption {
+  id: string
+  url: string
+  name: string
+  thumbnail?: string
+}
+
+/**
  * 获取背景图片配置
  * @returns 背景图片URL和启用状态
  */
@@ -253,6 +263,33 @@ export async function setBackgroundConfig(url: string, enabled: boolean): Promis
   })
   clearCache('config:blog.backgroundImage')
   clearCache('config:blog.backgroundEnabled')
+}
+
+/**
+ * 获取背景图片列表（管理员配置的可选背景）
+ * @returns 背景图片选项列表
+ */
+export async function getBackgroundImageOptions(): Promise<BackgroundImageOption[]> {
+  const options = await getConfig<BackgroundImageOption[]>('blog.backgroundOptions', [])
+  return options || []
+}
+
+/**
+ * 设置背景图片列表（管理员配置）
+ * @param options 背景图片选项列表
+ */
+export async function setBackgroundImageOptions(options: BackgroundImageOption[]): Promise<void> {
+  await setConfig('blog.backgroundOptions', options)
+}
+
+/**
+ * 获取当前用户选择的背景图片（从 localStorage 或默认）
+ * @returns 用户选择的背景图片URL
+ */
+export async function getUserSelectedBackground(): Promise<string | null> {
+  // 返回当前配置的背景图片URL，用户选择由前端 localStorage 处理
+  const config = await getBackgroundConfig()
+  return config.enabled ? config.url : null
 }
 
 /**

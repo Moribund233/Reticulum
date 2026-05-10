@@ -38,6 +38,46 @@
   --transition-fast: 0.15s ease;
   --transition-normal: 0.25s ease;
   --transition-slow: 0.4s ease;
+
+  /* 全局背景系统 */
+  --bg-image-url: '';
+  --bg-image-enabled: 0;
+  --bg-overlay-opacity: 0.3;
+  --bg-blur-amount: 0px;
+
+  /* ========================================
+   * 智能透明度系统 (4B.2)
+   * ======================================== */
+
+  /* 用户设置 */
+  --ui-transparency-enabled: 0;
+  --ui-transparency-user: 100;
+
+  /* 透明度策略系数 - 不同组件类型的降低倍率 */
+  --transparency-multiplier-normal: 1;
+  --transparency-multiplier-card: 0.8;
+  --transparency-multiplier-article: 0.5;
+  --transparency-multiplier-modal: 0.2;
+  --transparency-multiplier-navbar: 0.7;
+
+  /* 最低不透明度阈值 - 不允许低于此值 */
+  --transparency-min-normal: 0.3;
+  --transparency-min-card: 0.4;
+  --transparency-min-article: 0.75;
+  --transparency-min-modal: 0.9;
+  --transparency-min-navbar: 0.5;
+
+  /* 计算后的实际不透明度 (默认1，即完全不透明) */
+  --ui-opacity-normal: 1;
+  --ui-opacity-card: 1;
+  --ui-opacity-article: 1;
+  --ui-opacity-modal: 1;
+  --ui-opacity-navbar: 1;
+
+  /* RGB 格式的背景色，用于 rgba() 函数 */
+  --bg-primary-rgb: 255, 255, 255;
+  --bg-secondary-rgb: 248, 249, 252;
+  --bg-tertiary-rgb: 243, 244, 246;
 }
 
 /* Element Plus 主题覆盖 */
@@ -45,4 +85,28 @@ html {
   --el-color-primary: var(--primary-color);
   --el-color-primary-light-3: var(--primary-hover);
   --el-color-primary-light-9: var(--primary-light);
+}
+
+/* 全局背景样式 */
+body {
+  background-image: var(--bg-image-url);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+/* 背景遮罩层 */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, calc(var(--bg-overlay-opacity) * var(--bg-image-enabled)));
+  backdrop-filter: blur(var(--bg-blur-amount));
+  -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+  pointer-events: none;
+  z-index: -1;
 }

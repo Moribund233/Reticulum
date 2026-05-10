@@ -12,24 +12,24 @@ async function databasePlugin(fastify: FastifyInstance) {
     const isInitialized = await isDatabaseInitialized()
 
     if (!isInitialized) {
-      fastify.log.info('🗄️ 初始化数据库...')
+      fastify.log.info('Initializing database...')
 
       // 初始化数据库表和种子数据
       // 如果缺少环境变量会抛出错误，阻止服务器启动
       await initDatabase()
 
-      fastify.log.info('✅ 数据库初始化完成')
+      fastify.log.info('Database initialized successfully')
     } else {
-      fastify.log.info('🗄️ 数据库已初始化')
+      fastify.log.info('Database already initialized')
     }
 
     // 注册关闭钩子
     fastify.addHook('onClose', async () => {
-      fastify.log.info('🔌 关闭数据库连接...')
+      fastify.log.info('Closing database connection...')
       await closeClient()
     })
   } catch (error) {
-    fastify.log.error(error, '数据库初始化失败')
+    fastify.log.error(error, 'Database initialization failed')
     // 抛出错误阻止服务器启动
     throw error
   }

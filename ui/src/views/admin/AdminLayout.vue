@@ -49,6 +49,7 @@ const pageTitle = computed(() => {
     '/admin/series': '系列管理',
     '/admin/images': '图片管理',
     '/admin/upload-config': '上传配置',
+    '/admin/background-config': '背景配置',
     '/admin/export': '数据导出',
   }
   return titles[route.path] || '管理后台'

@@ -5,12 +5,12 @@ import type { Series, SeriesDetail, BackendApiResponse } from '@/types'
  * 获取所有系列
  */
 export function getSeries(): Promise<BackendApiResponse<Series[]>> {
-  return get('/api/series')
+  return get('/series')
 }
 
 /**
  * 获取系列详情（含文章列表）
  */
 export function getSeriesBySlug(slug: string): Promise<BackendApiResponse<SeriesDetail>> {
-  return get(`/api/series/${slug}`)
+  return get(`/series/${slug}`)
 }

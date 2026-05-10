@@ -1,6 +1,12 @@
 import { onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import request from '@/utils/request'
+import { post, get } from '@/utils/request'
+import type { BackendApiResponse } from '@/types'
+
+interface ViewStats {
+  total: number
+  dailyViews: { date: string; count: number }[]
+}
 
 let initialized = false
 
@@ -14,7 +20,7 @@ export function useAnalytics() {
 
   function track() {
     const path = route.path
-    request.post('/api/analytics/track', { path }).catch(() => {
+    post('/analytics/track', { path }).catch(() => {
       // 静默失败，不影响用户体验
     })
   }
@@ -41,7 +47,6 @@ export function useAnalytics() {
 /**
  * 获取访问统计数据（管理员）
  */
-export async function getViewStats(days: number = 30) {
-  const res = await request.get('/api/analytics/views', { params: { days } })
-  return res
+export async function getViewStats(days: number = 30): Promise<BackendApiResponse<ViewStats>> {
+  return get('/analytics/views', { params: { days } })
 }

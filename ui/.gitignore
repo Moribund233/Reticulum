@@ -29,8 +29,8 @@ coverage
 .eslintcache
 
 # Environment variables
-.env.local
-.env.*.local
+.env*
+!.env.example
 
 # Cypress
 /cypress/videos/

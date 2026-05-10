@@ -3,12 +3,14 @@ import { ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Search, Sunny, Moon, User } from '@element-plus/icons-vue'
 import { useTheme } from '@/composables/useTheme'
+import PageSettingsPanel from '@/components/PageSettingsPanel.vue'
 
 const router = useRouter()
 const route = useRoute()
 const { isDark, toggleTheme } = useTheme()
 const searchVisible = ref(false)
 const searchQuery = ref('')
+const pageSettingsRef = ref<InstanceType<typeof PageSettingsPanel> | null>(null)
 
 /**
  * 打开搜索
@@ -30,7 +32,6 @@ function handleSearch() {
 
 const navItems = [
   { name: '首页', path: '/' },
-  { name: '算法', path: '/category/algorithm' },
   { name: '系列', path: '/series' },
   { name: '归档', path: '/archive' },
   { name: '相册', path: '/gallery' },
@@ -75,6 +76,7 @@ function isActive(path: string): boolean {
             <User />
           </el-icon>
         </router-link>
+        <PageSettingsPanel ref="pageSettingsRef" />
         <button class="nav-icon-btn" title="切换主题" @click="toggleTheme">
           <el-icon :size="20">
             <Sunny v-if="!isDark" />
@@ -95,6 +97,8 @@ function isActive(path: string): boolean {
       title="搜索文章"
       width="500px"
       :show-close="true"
+      append-to-body
+      :z-index="2000"
     >
       <el-input
         v-model="searchQuery"
@@ -117,10 +121,11 @@ function isActive(path: string): boolean {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-navbar, 0.85));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-color);
+  transition: background var(--transition-normal);
 }
 
 .navbar-container {

@@ -15,11 +15,31 @@ html.dark {
   --bg-secondary: #1e293b;
   --bg-tertiary: #334155;
 
+  /* RGB 格式的背景色，用于 rgba() 函数 */
+  --bg-primary-rgb: 15, 23, 42;
+  --bg-secondary-rgb: 30, 41, 59;
+  --bg-tertiary-rgb: 51, 65, 85;
+
   /* 边框和阴影 */
   --border-color: #334155;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.5);
+
+  /* ========================================
+   * 智能透明度系统 - 暗色主题适配 (4B.2)
+   * ======================================== */
+
+  /* 暗色主题下调整透明度策略 */
+  /* 文章区域: 更保守的调整，更高的最低阈值 */
+  --transparency-multiplier-article: 0.4;
+  --transparency-min-article: 0.85;
+
+  /* 弹窗: 更高的最低不透明度 */
+  --transparency-min-modal: 0.95;
+
+  /* 卡片: 略微提高最低阈值 */
+  --transparency-min-card: 0.5;
 }
 
 /* Element Plus 暗色主题覆盖 */

@@ -20,6 +20,7 @@ const __dirname = dirname(__filename)
  * @returns Fastify 实例
  */
 export async function buildApp(): Promise<FastifyInstance> {
+  const isWindows = process.platform === 'win32'
   const app = Fastify({
     logger: {
       level: process.env.LOG_LEVEL || 'info',
@@ -27,9 +28,10 @@ export async function buildApp(): Promise<FastifyInstance> {
         ? {
             target: 'pino-pretty',
             options: {
-              colorize: true,
+              colorize: !isWindows, // Windows terminal may not support ANSI colors
               translateTime: 'HH:MM:ss Z',
-              ignore: 'pid,hostname'
+              ignore: 'pid,hostname',
+              messageFormat: '{msg}'
             }
           }
         : undefined
@@ -161,8 +163,8 @@ async function start(): Promise<void> {
     const host = process.env.HOST || '0.0.0.0'
 
     await app.listen({ port, host })
-    app.log.info(`🚀 Server listening on http://${host}:${port}`)
-    app.log.info(`📚 API Documentation: http://${host}:${port}/documentation`)
+    app.log.info(`Server listening on http://${host}:${port}`)
+    app.log.info(`API Documentation: http://${host}:${port}/documentation`)
   } catch (err) {
     console.error('Error starting server:', err)
     process.exit(1)

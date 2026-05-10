@@ -48,7 +48,17 @@ const router = createRouter({
     {
       path: '/about',
       name: 'about',
-      component: () => import('@/views/HomeView.vue'),
+      component: () => import('@/views/AboutView.vue'),
+    },
+    {
+      path: '/archive',
+      name: 'archive',
+      component: () => import('@/views/ArchiveView.vue'),
+    },
+    {
+      path: '/gallery',
+      name: 'gallery',
+      component: () => import('@/views/GalleryView.vue'),
     },
     {
       path: '/error',
@@ -144,6 +154,12 @@ const router = createRouter({
           component: () => import('@/views/admin/UploadConfigView.vue'),
           meta: { title: '上传配置' },
         },
+        {
+          path: 'background-config',
+          name: 'admin-background-config',
+          component: () => import('@/views/admin/BackgroundConfigView.vue'),
+          meta: { title: '背景配置' },
+        },
       ],
     },
   ],
@@ -155,7 +171,7 @@ const router = createRouter({
 /**
  * 路由守卫 - 检查认证状态
  */
-router.beforeEach(async (to, _from) => {
+router.beforeEach((to, _from) => {
   const auth = useAuthStore()
 
   // 不需要认证的路由
@@ -169,17 +185,14 @@ router.beforeEach(async (to, _from) => {
       return { name: 'admin-login', query: { redirect: to.fullPath } }
     }
 
-    // 如果已登录但没有用户信息，尝试获取
-    if (!auth.user) {
-      const success = await auth.fetchUser()
-      if (!success) {
-        return { name: 'admin-login' }
-      }
-    }
-
-    // 检查是否管理员
+    // 检查是否管理员（使用已缓存的用户信息）
     if (!auth.isAdmin) {
       return { name: 'error', query: { code: '403', message: '需要管理员权限' } }
+    }
+
+    // 如果已登录但没有用户信息，异步获取（不阻塞路由跳转）
+    if (!auth.user && !auth.userFetched) {
+      auth.fetchUser()
     }
   }
 

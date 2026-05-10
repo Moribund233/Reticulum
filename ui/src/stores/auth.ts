@@ -11,6 +11,7 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(null)
   const user = ref<User | null>(null)
   const loading = ref(false)
+  const userFetched = ref(false) // 标记是否已获取过用户信息
 
   // 计算属性
   const isLoggedIn = computed(() => !!token.value)
@@ -41,14 +42,16 @@ export const useAuthStore = defineStore('auth', () => {
    * 获取当前用户信息
    */
   async function fetchUser() {
-    if (!token.value) return false
+    if (!token.value || userFetched.value) return !!user.value
     try {
       const res = await authApi.getCurrentUser()
       user.value = res.data as User
+      userFetched.value = true
       return true
     } catch {
       token.value = null
       user.value = null
+      userFetched.value = true
       return false
     }
   }
@@ -59,6 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
   function logout() {
     token.value = null
     user.value = null
+    userFetched.value = false
   }
 
   return {
@@ -70,7 +74,8 @@ export const useAuthStore = defineStore('auth', () => {
     displayName,
     login,
     fetchUser,
-    logout
+    logout,
+    userFetched
   }
 }, {
   persist: {

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { getClient } from '../index.js'
 import type { Comment, CreateCommentInput } from '../../types/index.js'
 
@@ -8,7 +9,7 @@ import type { Comment, CreateCommentInput } from '../../types/index.js'
  */
 export async function create(input: CreateCommentInput): Promise<Comment> {
   const db = getClient()
-  const id = crypto.randomUUID()
+  const id = randomUUID()
 
   await db.execute({
     sql: `

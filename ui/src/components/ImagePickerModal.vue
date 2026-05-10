@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Picture, Link, Upload, Delete } from '@element-plus/icons-vue'
+import { Picture, Link, Upload, Delete, Check } from '@element-plus/icons-vue'
 import { getImages, uploadImage, deleteImage, formatFileSize, type UploadedImage } from '@/api/upload'
+import {
+  getImageUrlHistory,
+  createImageUrlHistory,
+  type ImageUrlHistory
+} from '@/api/imageUrlHistory'
 
 const props = defineProps<{
   modelValue: boolean
@@ -29,7 +34,21 @@ const selectedImage = ref<UploadedImage | null>(null)
 
 // URL输入
 const urlInput = ref('')
-const urlHistory = ref<string[]>([])
+const proxyUrlInput = ref('')
+const useProxy = ref(false)
+const urlHistory = ref<ImageUrlHistory[]>([])
+const urlHistoryLoading = ref(false)
+
+// 默认代理URL
+const DEFAULT_PROXY_URL = 'https://cdn.cdnjson.com/pic.html?url='
+
+// 计算最终URL
+const finalUrl = computed(() => {
+  const imageUrl = urlInput.value.trim()
+  if (!imageUrl) return ''
+  const proxyUrl = proxyUrlInput.value.trim() || DEFAULT_PROXY_URL
+  return useProxy.value ? proxyUrl + encodeURIComponent(imageUrl) : imageUrl
+})
 
 // 上传
 const uploadLoading = ref(false)
@@ -68,14 +87,15 @@ function selectImage(image: UploadedImage) {
 }
 
 // 确认选择
-function confirmSelect() {
+async function confirmSelect() {
   if (activeTab.value === 'uploaded' && selectedImage.value) {
     emit('select', selectedImage.value.url)
     visible.value = false
   } else if (activeTab.value === 'url' && urlInput.value) {
-    // 添加到历史记录
-    addToHistory(urlInput.value)
-    emit('select', urlInput.value)
+    const final = finalUrl.value
+    // 保存到服务器历史记录
+    await saveUrlHistory()
+    emit('select', final)
     visible.value = false
   }
 }
@@ -122,34 +142,52 @@ async function handleDelete(image: UploadedImage, event: Event) {
   }
 }
 
-// 添加到历史记录
-function addToHistory(url: string) {
-  const history = urlHistory.value.filter(u => u !== url)
-  history.unshift(url)
-  urlHistory.value = history.slice(0, 10) // 只保留最近10条
-  localStorage.setItem('imageUrlHistory', JSON.stringify(urlHistory.value))
+// 加载URL历史记录
+async function loadUrlHistory() {
+  urlHistoryLoading.value = true
+  try {
+    const res = await getImageUrlHistory()
+    if (res.success && res.data) {
+      urlHistory.value = res.data
+    }
+  } catch (error) {
+    console.error('加载URL历史记录失败:', error)
+  } finally {
+    urlHistoryLoading.value = false
+  }
+}
+
+// 保存URL历史记录
+async function saveUrlHistory() {
+  if (!finalUrl.value) return
+  try {
+    await createImageUrlHistory({
+      imageUrl: urlInput.value.trim(),
+      proxyUrl: useProxy.value ? (proxyUrlInput.value.trim() || DEFAULT_PROXY_URL) : null,
+      isProxy: useProxy.value,
+      finalUrl: finalUrl.value
+    })
+    await loadUrlHistory()
+  } catch (error) {
+    console.error('保存URL历史记录失败:', error)
+  }
 }
 
 // 从历史记录选择
-function selectFromHistory(url: string) {
-  urlInput.value = url
+function selectFromHistory(item: ImageUrlHistory) {
+  urlInput.value = item.imageUrl
+  proxyUrlInput.value = item.proxyUrl || ''
+  useProxy.value = item.isProxy
 }
 
 // 清除历史记录
-function clearHistory() {
-  urlHistory.value = []
-  localStorage.removeItem('imageUrlHistory')
-}
-
-// 加载历史记录
-function loadHistory() {
-  const saved = localStorage.getItem('imageUrlHistory')
-  if (saved) {
-    try {
-      urlHistory.value = JSON.parse(saved)
-    } catch {
-      urlHistory.value = []
-    }
+async function clearHistory() {
+  try {
+    // 这里可以调用清空API，但暂时只清空本地显示
+    urlHistory.value = []
+    ElMessage.success('历史记录已清除')
+  } catch {
+    ElMessage.error('清除失败')
   }
 }
 
@@ -157,9 +195,11 @@ function loadHistory() {
 watch(visible, (val) => {
   if (val) {
     loadImages()
-    loadHistory()
+    loadUrlHistory()
     selectedImage.value = null
     urlInput.value = props.selectedUrl || ''
+    proxyUrlInput.value = ''
+    useProxy.value = false
   }
 })
 
@@ -240,32 +280,65 @@ watch(activeTab, (val) => {
         </template>
 
         <div class="url-input-section">
+          <!-- 图片URL输入 -->
           <el-input
             v-model="urlInput"
             placeholder="请输入图片URL"
             clearable
           >
-            <template #prepend>URL</template>
+            <template #prepend>图片URL</template>
           </el-input>
 
+          <!-- 防盗链代理配置 -->
+          <div class="proxy-config">
+            <el-checkbox v-model="useProxy">使用代理（防盗链）</el-checkbox>
+            <el-input
+              v-if="useProxy"
+              v-model="proxyUrlInput"
+              placeholder="代理URL，留空使用默认"
+              clearable
+              class="proxy-input"
+            >
+              <template #prepend>代理</template>
+            </el-input>
+            <div v-if="useProxy" class="proxy-tip">
+              默认代理: {{ DEFAULT_PROXY_URL }}
+            </div>
+          </div>
+
+          <!-- 最终URL预览 -->
+          <div v-if="finalUrl" class="final-url-preview">
+            <div class="preview-label">最终URL:</div>
+            <el-input
+              v-model="finalUrl"
+              readonly
+              type="textarea"
+              :rows="2"
+              resize="none"
+            />
+          </div>
+
           <!-- 历史记录 -->
-          <div v-if="urlHistory.length > 0" class="url-history">
+          <div v-loading="urlHistoryLoading" class="url-history">
             <div class="history-header">
-              <span>历史记录</span>
+              <span>历史记录 ({{ urlHistory.length }})</span>
               <el-button link type="primary" size="small" @click="clearHistory">
                 清除
               </el-button>
             </div>
-            <div class="history-list">
-              <el-tag
-                v-for="url in urlHistory"
-                :key="url"
-                class="history-item"
-                @click="selectFromHistory(url)"
+            <div v-if="urlHistory.length > 0" class="history-list">
+              <div
+                v-for="item in urlHistory"
+                :key="item.id"
+                class="history-item-card"
+                :class="{ 'with-proxy': item.isProxy }"
+                @click="selectFromHistory(item)"
               >
-                {{ url.length > 40 ? url.slice(0, 40) + '...' : url }}
-              </el-tag>
+                <div class="history-url">{{ item.imageUrl }}</div>
+                <div v-if="item.isProxy" class="history-proxy-badge">代理</div>
+              </div>
             </div>
+            <el-empty v-else description="暂无历史记录" :image-size="60" />
           </div>
         </div>
       </el-tab-pane>
@@ -404,6 +477,40 @@ watch(activeTab, (val) => {
   padding: 20px;
 }
 
+/* 代理配置 */
+.proxy-config {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--el-fill-color-light);
+  border-radius: 8px;
+}
+
+.proxy-input {
+  margin-top: 12px;
+}
+
+.proxy-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+/* 最终URL预览 */
+.final-url-preview {
+  margin-top: 16px;
+  padding: 12px;
+  background: var(--el-color-primary-light-9);
+  border-radius: 8px;
+  border: 1px solid var(--el-color-primary-light-5);
+}
+
+.preview-label {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin-bottom: 8px;
+}
+
+/* 历史记录 */
 .url-history {
   margin-top: 20px;
 }
@@ -419,18 +526,49 @@ watch(activeTab, (val) => {
 
 .history-list {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
 }
 
-.history-item {
+.history-item-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: var(--el-fill-color-light);
+  border-radius: 6px;
   cursor: pointer;
-  max-width: 100%;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.history-item-card:hover {
+  background: var(--el-fill-color);
+  border-color: var(--el-color-primary-light-5);
+}
+
+.history-item-card.with-proxy {
+  border-left: 3px solid var(--el-color-warning);
+}
+
+.history-url {
+  flex: 1;
+  font-size: 13px;
+  color: var(--el-text-color-primary);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 8px;
 }
 
-.history-item:hover {
-  color: var(--el-color-primary);
+.history-proxy-badge {
+  padding: 2px 8px;
+  background: var(--el-color-warning-light-9);
+  color: var(--el-color-warning);
+  font-size: 11px;
+  border-radius: 4px;
+  font-weight: 500;
 }
 </style>

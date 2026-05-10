@@ -2,7 +2,7 @@ import { mkdir, readdir, stat, unlink } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import path from 'node:path'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { images } from '../db/repositories/index.js'
 import { getUploadConfig, DEFAULT_UPLOAD_CONFIG } from './configService.js'
 import type { UploadedImage, CreateImageInput, PaginatedResult } from '../types/index.js'
@@ -213,7 +213,7 @@ export async function handleUpload(
 
     // 保存到数据库
     const imageData: CreateImageInput = {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       filename: newFilename,
       originalName: sanitizeFilename(filename),
       mimeType: mimetype,
@@ -292,7 +292,7 @@ export async function syncFilesystemWithDB(): Promise<{
         const url = buildFileUrl(filename, baseUrl)
 
         await images.create({
-          id: crypto.randomUUID(),
+          id: randomUUID(),
           filename,
           originalName: filename,
           mimeType,

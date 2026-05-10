@@ -2,22 +2,27 @@
 import { onMounted } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAnalytics } from '@/composables/useAnalytics'
+import { useBackground } from '@/composables/useBackground'
+import { useTransparency } from '@/composables/useTransparency'
 import PwaUpdatePrompt from '@/components/PwaUpdatePrompt.vue'
 
 useAnalytics()
 
 onMounted(() => {
-  const { initTheme } = useTheme()
+  const { initTheme, isDark } = useTheme()
   initTheme()
+
+  const { initBackground } = useBackground()
+  initBackground()
+
+  // 初始化透明度系统，传入当前主题
+  const { initTransparency } = useTransparency()
+  initTransparency(isDark.value)
 })
 </script>
 
 <template>
-  <router-view v-slot="{ Component }">
-    <transition name="page" mode="out-in">
-      <component :is="Component" />
-    </transition>
-  </router-view>
+  <router-view />
   <PwaUpdatePrompt />
 </template>
 

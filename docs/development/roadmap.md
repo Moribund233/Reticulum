@@ -4,7 +4,7 @@
 - **项目名称**: Reticulum Blog
 - **技术栈**: Vue3 + Fastify + TypeScript
 - **开发模式**: 渐进式迭代开发
-- **当前状态**: 阶段4B进行中 (80% 完成)
+- **当前状态**: 阶段4B进行中 (40% 完成)
 
 ---
 
@@ -236,44 +236,45 @@
 ## 第四阶段B：视觉与体验增强 ⏳
 **目标**: 丰富博客视觉表现力与管理能力
 
-### 4B.1 全局背景系统
-- [ ] 背景类型: 图片背景 / 纯色背景
-  - [ ] **图片背景（默认）**: 可设置自定义背景图片 URL
+### 4B.1 全局背景系统 ✅
+- [x] 背景类型: 图片背景 / 纯色背景
+  - [x] **图片背景（默认）**: 可设置自定义背景图片 URL
     - 背景图片全屏覆盖，background-size: cover, background-attachment: fixed
     - 暗色遮罩层提升文字可读性（深色 0.5，浅色 0.3）
     - 图片背景支持 CSS blur 滤镜联动（`--bg-blur-amount` CSS 变量）
-  - [ ] **纯色背景**: 关闭图片背景后 fallback 到纯色（使用主题 CSS 变量 `--bg-primary`）
+  - [x] **纯色背景**: 关闭图片背景后 fallback 到纯色（使用主题 CSS 变量 `--bg-primary`）
     - 图片 URL 无效（空值或加载失败）时自动降级到纯色背景
-  - [ ] 背景类型可切换（Image <-> Solid），关闭即回到纯色
-- [ ] 后端数据库存储背景配置
-  - [ ] 在 `common_config` 表中增加字段或复用现有配置表
-  - [ ] 存储：backgroundImage URL、是否启用图片背景
-  - [ ] 管理员可设置/切换背景图片 URL
-- [ ] 配合图片管理系统
-  - [ ] 背景图片可从已上传图片中选择（复用 ImagePickerModal）
-  - [ ] URL 为空时自动切换到纯色背景
+  - [x] 背景类型可切换（Image <-> Solid），关闭即回到纯色
+- [x] 后端数据库存储背景配置
+  - [x] 在 `common_config` 表中增加字段或复用现有配置表
+  - [x] 存储：backgroundImage URL、是否启用图片背景
+  - [x] 管理员可设置/切换背景图片 URL
+- [x] 配合图片管理系统
+  - [x] 背景图片可从已上传图片中选择（复用 ImagePickerModal）
+  - [x] URL 为空时自动切换到纯色背景
 
-### 4B.2 背景透明度 & 模糊度调节
-- [ ] 前端 UI 面板（浮动按钮，点击弹出设置面板）
-  - [ ] 面板放置在导航栏，作为"页面设置"入口
-  - [ ] 面板包含：主题配色、透明度、背景模糊 三个区域
-- [ ] **透明度调节滑块 (0-100%)**
-  - [ ] 通过 CSS 变量 `--ui-transparency` 控制 UI 元素透明度
-  - [ ] `applyTransparency()` 将透明度值应用到 document.documentElement.style
-  - [ ] 设置项: `{ enabled: boolean, level: number }`，持久化到 localStorage
-  - [ ] 支持深色主题的基础透明度（旧博客 dark 的 baseTransparency: 0.3）
+### 4B.2 背景透明度 & 模糊度调节 ✅
+- [x] 前端 UI 面板（浮动按钮，点击弹出设置面板）
+  - [x] 面板放置在导航栏，作为"页面设置"入口
+  - [x] 面板包含：主题配色、透明度、背景模糊 三个区域
+- [x] **透明度调节滑块 (0-100%)**
+  - [x] 通过 CSS 变量 `--ui-transparency` 控制 UI 元素透明度
+  - [x] `applyTransparency()` 将透明度值应用到 document.documentElement.style
+  - [x] 设置项: `{ enabled: boolean, level: number }`，持久化到 localStorage
+  - [x] 支持深色主题的基础透明度（旧博客 dark 的 baseTransparency: 0.3）
     - 实际透明度 = 用户设置值 × 主题基础透明度
-  - [ ] 重置按钮恢复默认（level=100, enabled=false）
-- [ ] **背景模糊调节滑块 (0-20px)**
-  - [ ] 通过 CSS 变量 `--bg-blur-amount` 控制全局背景模糊度
-  - [ ] `setBackgroundBlur(amount: number)`: 设置值并持久化
-  - [ ] 适用于图片背景和 CSS 背景（`backdrop-filter: blur(var(--bg-blur-amount))`）
-  - [ ] 重置按钮清除 CSS 变量
+  - [x] 重置按钮恢复默认（level=100, enabled=false）
+- [x] **背景模糊调节滑块 (0-20px)**
+  - [x] 通过 CSS 变量 `--bg-blur-amount` 控制全局背景模糊度
+  - [x] `setBackgroundBlur(amount: number)`: 设置值并持久化
+  - [x] 适用于图片背景和 CSS 背景（`backdrop-filter: blur(var(--bg-blur-amount))`）
+  - [x] 重置按钮清除 CSS 变量
 
 ### 4B.3 图片管理 ✅
 - [x] 数据库支持
   - [x] `uploaded_images` 表: id, filename, original_name, mime_type, size_bytes, url, post_id, created_at, updated_at
   - [x] `post_images` 关联表: 记录文章与图片的关联关系
+  - [x] `image_url_history` 表: 外部图片URL及防盗链配置历史记录
   - [x] Repository 层: CRUD + 按文件名/ID 查询 + 孤立记录检测
     - `getOrphanRecords(filenames[])`: 数据库中存在的但文件系统中缺失的记录
     - `imageRecordExists(filename)`: 检查文件名是否已记录
@@ -300,11 +301,28 @@
   - [x] 配置带缓存（1分钟 TTL）
   - [x] 管理员可配置: allowedTypes、maxFileSizeMB、defaultImageUrl、imageBaseUrl、enableLocalStorage
   - [x] 启动时默认配置: JPEG/PNG/GIF/WebP, 5MB, bing 随机图, /uploads/images, 本地存储开启
+- [x] **图片URL历史记录管理**
+  - [x] `image_url_history` 表: id, image_url, proxy_url, is_proxy, final_url, created_at
+  - [x] GET /api/admin/image-url-history - 获取所有历史记录
+  - [x] POST /api/admin/image-url-history - 创建历史记录（相同final_url自动置顶）
+  - [x] DELETE /api/admin/image-url-history/:id - 删除单条记录
+  - [x] DELETE /api/admin/image-url-history - 清空所有记录
+  - [x] 前端 API 封装: `getImageUrlHistory`, `createImageUrlHistory`, `deleteImageUrlHistory`, `clearImageUrlHistory`
+- [x] **防盗链代理支持**
+  - [x] 支持代理URL配置，解决外部图床防盗链问题
+  - [x] 默认代理: `https://cdn.cdnjson.com/pic.html?url=`
+  - [x] 最终URL计算: `isProxy ? proxyUrl + encodeURIComponent(imageUrl) : imageUrl`
 - [x] **前端图片选择器** (ImagePickerModal)
-  - [x] 模态弹窗，支持两个标签页: "已上传图片" / "URL 输入"
+  - [x] 模态弹窗，支持三个标签页: "已上传图片" / "URL 输入" / "本地上传"
   - [x] "已上传"标签页: 网格展示所有已上传图片，支持分页，点击选中
-  - [x] "URL"标签页: 输入框
-  - [x] 选中后 emit change 回调
+  - [x] "URL"标签页:
+    - [x] 图片URL输入框
+    - [x] 防盗链代理配置（复选框 + 代理URL输入）
+    - [x] 最终URL实时预览
+    - [x] 历史记录列表（从服务器加载，支持点击复用）
+    - [x] 历史记录项显示代理状态标识
+  - [x] "本地上传"标签页: 拖拽上传，自动刷新已上传列表
+  - [x] 选中后 emit select 回调
 - [x] **前端图片管理页面 (Admin)**
   - [x] 表格展示所有已上传图片（文件名、原始名、大小、类型、上传时间）
   - [x] 图片缩略图预览
@@ -322,6 +340,7 @@
 - 兼容现有 Markdown 编辑器架构
 - 支持孤儿图片检测和清理
 - 新建文章时图片无关联，编辑文章时自动关联
+- **防盗链处理**: 通过代理URL绕过外部图床防盗链，配置自动保存到历史记录方便复用
 
 ### 4B.4 登录频率限制
 - [ ] 数据库支持
@@ -437,7 +456,7 @@
 | **阶段2: 核心功能** | ✅ 完成 | 100% | 搜索、评论、统计、RSS、暗色模式、SEO |
 | **阶段3: 管理后台** | ✅ 完成 | 100% | 完整 CRUD 功能、JWT 认证、数据导出 |
 | **阶段4: 高级功能** | ✅ 完成 | 100% | 性能优化、PWA、系列/专题、访问统计 |
-| **阶段4B: 视觉与体验增强** | ⏳ 进行中 | 20% | 图片管理✅、上传配置管理✅、全局背景、透明度/模糊度、登录限制、系统配置 |
+| **阶段4B: 视觉与体验增强** | ⏳ 进行中 | 40% | 图片管理✅、上传配置管理✅、全局背景✅、透明度/模糊度、登录限制、系统配置 |
 | **阶段5: 部署运维** | ⏳ 未开始 | 0% | - |
 | **阶段6: 扩展生态** | ⏳ 未开始 | 0% | - |
 

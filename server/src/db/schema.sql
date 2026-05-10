@@ -176,3 +176,16 @@ CREATE TABLE IF NOT EXISTS login_rate_limits (
   created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+-- 图片URL历史记录表（用于保存外部图片URL及防盗链配置）
+CREATE TABLE IF NOT EXISTS image_url_history (
+  id TEXT PRIMARY KEY,
+  image_url TEXT NOT NULL,
+  proxy_url TEXT,
+  is_proxy INTEGER NOT NULL DEFAULT 0,
+  final_url TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_image_url_history_created_at ON image_url_history(created_at);
+CREATE INDEX IF NOT EXISTS idx_image_url_history_final_url ON image_url_history(final_url);

@@ -1,4 +1,5 @@
 import { ref, onMounted } from 'vue'
+import { useTransparency } from './useTransparency'
 
 type Theme = 'light' | 'dark' | 'auto'
 
@@ -31,6 +32,10 @@ export function useTheme() {
     } else {
       document.documentElement.classList.remove('dark')
     }
+
+    // 通知透明度系统主题已变化
+    const { onThemeChange } = useTransparency()
+    onThemeChange(dark)
   }
 
   /**

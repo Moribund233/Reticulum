@@ -4,9 +4,10 @@ import { config } from '@/config'
 
 /**
  * 创建 axios 实例
+ * baseURL = apiBaseUrl + apiPrefix
  */
 const request: AxiosInstance = axios.create({
-  baseURL: config.apiBaseUrl,
+  baseURL: `${config.apiBaseUrl}${config.apiPrefix}`,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
