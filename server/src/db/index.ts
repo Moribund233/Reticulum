@@ -1,5 +1,5 @@
 import { createClient, Client } from '@libsql/client'
-import { join, dirname } from 'node:path'
+import { join, dirname, isAbsolute } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -239,6 +239,25 @@ export async function initDatabase(skipSeed: boolean = false): Promise<void> {
     // 插入种子数据（密码会在函数内部加密）
     await initSeedData(db, adminConfig)
   }
+}
+
+/**
+ * 获取数据库文件路径
+ * 从连接URL中提取文件路径
+ * @returns 数据库文件绝对路径
+ */
+export function getDatabaseFilePath(): string {
+  const url = process.env.DATABASE_URL || `file:${join(__dirname, '../../data/reticulum.db')}`
+  if (url.startsWith('file:')) {
+    const dbPath = url.slice(5)
+    // 处理相对路径 — 相对于 process.cwd()
+    if (!isAbsolute(dbPath)) {
+      return join(process.cwd(), dbPath)
+    }
+    return dbPath
+  }
+  // 非本地数据库返回默认路径
+  return join(__dirname, '../../data/reticulum.db')
 }
 
 /**

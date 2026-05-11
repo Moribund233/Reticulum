@@ -155,6 +155,15 @@ export default async function (fastify: FastifyInstance) {
       })
     }
 
+    // 检查文章是否已发布（草稿/归档不接受评论）
+    if (post.status !== 'published') {
+      return reply.status(400).send({
+        success: false,
+        error: '该文章暂未开放评论',
+        timestamp: new Date().toISOString()
+      })
+    }
+
     // 检查父评论是否存在（如果是回复）
     if (parentId) {
       const parentComment = await commentsRepo.findById(parentId)

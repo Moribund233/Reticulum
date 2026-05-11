@@ -62,8 +62,12 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(compress, { global: true })
 
   // 注册 JWT
+  const jwtSecret = process.env.JWT_SECRET
+  if (!jwtSecret) {
+    app.log.warn('JWT_SECRET 未设置，使用开发默认密钥。生产环境请务必配置强密钥！')
+  }
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || 'your-secret-key',
+    secret: jwtSecret || 'your-secret-key',
     sign: {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d'
     }

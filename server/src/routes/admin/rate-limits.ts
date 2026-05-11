@@ -11,7 +11,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/rate-limits
    */
   fastify.get('/login-rate-limits', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'Rate Limit'],
       summary: '获取登录频率限制列表',
@@ -88,7 +88,7 @@ export default async function (fastify: FastifyInstance) {
    * @route DELETE /api/admin/rate-limits/:ip
    */
   fastify.delete('/login-rate-limits/:ip', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'Rate Limit'],
       summary: '解锁 IP',
@@ -155,7 +155,7 @@ export default async function (fastify: FastifyInstance) {
    * @route PUT /api/admin/rate-limits/:ip/lock
    */
   fastify.put('/login-rate-limits/:ip/lock', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'Rate Limit'],
       summary: '修改 IP 锁定时间',
@@ -251,7 +251,7 @@ export default async function (fastify: FastifyInstance) {
    * @route POST /api/admin/rate-limits/cleanup
    */
   fastify.post('/login-rate-limits/cleanup', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'Rate Limit'],
       summary: '清理过期记录',

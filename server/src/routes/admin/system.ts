@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { readFile, stat, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-import { getClient } from '../../db/index.js'
+import { getClient, getDatabaseFilePath, resetDatabase } from '../../db/index.js'
 
 const execAsync = promisify(exec)
 
@@ -18,7 +18,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/status
    */
   fastify.get('/system/status', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'System'],
       summary: '获取系统状态',
@@ -78,8 +78,9 @@ export default async function (fastify: FastifyInstance) {
 
       // 获取数据库文件大小
       let dbSize = 0
+      let dbPath = ''
       try {
-        const dbPath = path.join(process.cwd(), 'data', 'blog.db')
+        dbPath = getDatabaseFilePath()
         const dbStats = await stat(dbPath)
         dbSize = dbStats.size
       } catch {
@@ -106,7 +107,7 @@ export default async function (fastify: FastifyInstance) {
         },
         database: {
           size: dbSize,
-          path: path.join(process.cwd(), 'data', 'blog.db')
+          path: dbPath
         }
       }
 
@@ -130,7 +131,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/request-stats
    */
   fastify.get('/system/request-stats', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'System'],
       summary: '获取请求统计',
@@ -194,7 +195,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/export-db
    */
   fastify.get('/system/export-db', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'System'],
       summary: '导出数据库',
@@ -220,7 +221,7 @@ export default async function (fastify: FastifyInstance) {
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
     try {
-      const dbPath = path.join(process.cwd(), 'data', 'blog.db')
+      const dbPath = getDatabaseFilePath()
       const stats = await stat(dbPath)
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
       const filename = `reticulum-backup-${timestamp}.db`
@@ -249,10 +250,10 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/download-db
    */
   fastify.get('/system/download-db', {
-    preHandler: [fastify.authenticate]
+    preHandler: [fastify.requireAdmin]
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     try {
-      const dbPath = path.join(process.cwd(), 'data', 'blog.db')
+      const dbPath = getDatabaseFilePath()
       const query = request.query as { filename?: string }
       const filename = query.filename || 'blog.db'
 
@@ -277,7 +278,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/export-sql
    */
   fastify.get('/system/export-sql', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'System'],
       summary: '导出 SQL',
@@ -302,7 +303,7 @@ export default async function (fastify: FastifyInstance) {
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
     try {
-      const dbPath = path.join(process.cwd(), 'data', 'blog.db')
+      const dbPath = getDatabaseFilePath()
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
       const filename = `reticulum-backup-${timestamp}.sql`
 
@@ -341,7 +342,7 @@ export default async function (fastify: FastifyInstance) {
    * @route GET /api/admin/system/download-sql
    */
   fastify.get('/system/download-sql', {
-    preHandler: [fastify.authenticate]
+    preHandler: [fastify.requireAdmin]
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const query = request.query as { filename?: string }
@@ -369,7 +370,7 @@ export default async function (fastify: FastifyInstance) {
    * @route POST /api/admin/system/reset-db
    */
   fastify.post('/system/reset-db', {
-    preHandler: [fastify.authenticate],
+    preHandler: [fastify.requireAdmin],
     schema: {
       tags: ['Admin', 'System'],
       summary: '重置数据库',
@@ -406,7 +407,10 @@ export default async function (fastify: FastifyInstance) {
         })
       }
 
-      // 重新初始化数据库
+      // 重置数据库（清空所有数据）
+      await resetDatabase()
+
+      // 重新初始化数据库（重建表结构和种子数据）
       const { initDatabase } = await import('../../db/index.js')
       await initDatabase()
 

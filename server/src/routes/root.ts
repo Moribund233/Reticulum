@@ -89,7 +89,7 @@ export default async function (fastify: FastifyInstance) {
         }
       }
     },
-    preHandler: [fastify.authenticate]
+    preHandler: [fastify.requireAdmin]
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     const query = request.query as { days?: string }
     const days = Math.min(365, Math.max(1, parseInt(query.days || '30', 10) || 30))

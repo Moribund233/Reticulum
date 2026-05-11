@@ -22,7 +22,7 @@ const PUBLIC_PATH = '/uploads/images'
  * @returns 上传目录绝对路径
  */
 export async function ensureUploadDir(): Promise<string> {
-  const uploadPath = path.join(process.cwd(), 'public', UPLOAD_DIR)
+  const uploadPath = path.join(process.cwd(), UPLOAD_DIR)
   await mkdir(uploadPath, { recursive: true })
   return uploadPath
 }
@@ -32,7 +32,7 @@ export async function ensureUploadDir(): Promise<string> {
  * @returns 上传目录绝对路径
  */
 export function getUploadDir(): string {
-  return path.join(process.cwd(), 'public', UPLOAD_DIR)
+  return path.join(process.cwd(), UPLOAD_DIR)
 }
 
 /**
@@ -273,7 +273,7 @@ export async function syncFilesystemWithDB(): Promise<{
         const filePath = path.join(uploadDir, filename)
         const stats = await stat(filePath)
 
-        // 尝试从文件名推断MIME类型
+        // 尝试从文件名推断MIME类型（扩展名已小写化）
         const ext = path.extname(filename).toLowerCase()
         const mimeTypeMap: Record<string, string> = {
           '.jpg': 'image/jpeg',

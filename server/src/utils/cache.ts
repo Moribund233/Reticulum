@@ -29,7 +29,7 @@ export function createCache(defaultTTL = 60_000, maxSize = 200) {
   }
 
   function clear(pattern?: string): void {
-    if (!pattern) {
+    if (pattern === undefined) {
       store.clear()
       return
     }

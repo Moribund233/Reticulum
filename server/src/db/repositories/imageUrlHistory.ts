@@ -102,7 +102,7 @@ export async function createImageUrlHistory(
   if (existing) {
     // 已存在，更新创建时间（置顶）
     await db.execute({
-      sql: 'UPDATE image_url_history SET created_at = CURRENT_TIMESTAMP WHERE id = ?',
+      sql: "UPDATE image_url_history SET created_at = datetime('now', 'localtime') WHERE id = ?",
       args: [existing.id]
     })
     return {

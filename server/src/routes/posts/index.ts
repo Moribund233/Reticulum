@@ -288,8 +288,8 @@ export default async function (fastify: FastifyInstance) {
     }
 
     // 增加浏览量（异步，不阻塞响应）
-    postsRepo.incrementViewCount(post.id).catch(() => {
-      // 忽略错误
+    postsRepo.incrementViewCount(post.id).catch((err) => {
+      request.log.error({ err, postId: post.id }, 'Failed to increment view count')
     })
 
     const response: ApiResponse<typeof post> = {

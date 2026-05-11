@@ -1,6 +1,7 @@
 import { FastifyInstance } from 'fastify'
 import fp from 'fastify-plugin'
-import { initDatabase, closeClient, isDatabaseInitialized } from '../db/index.js'
+import { initDatabase, closeClient, isDatabaseInitialized, getClient } from '../db/index.js'
+import { initializeDefaultConfigs } from '../services/configService.js'
 
 /**
  * 数据库插件
@@ -21,6 +22,17 @@ async function databasePlugin(fastify: FastifyInstance) {
       fastify.log.info('Database initialized successfully')
     } else {
       fastify.log.info('Database already initialized')
+    }
+
+    // 初始化系统默认配置（幂等：已存在的配置不会覆盖）
+    await initializeDefaultConfigs()
+
+    // 启用 WAL 模式提升并发写入性能
+    try {
+      const db = getClient()
+      await db.execute('PRAGMA journal_mode=WAL')
+    } catch (err) {
+      fastify.log.warn({ err }, 'Failed to enable WAL mode, using default journal mode')
     }
 
     // 注册关闭钩子

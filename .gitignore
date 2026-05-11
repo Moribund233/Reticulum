@@ -40,7 +40,7 @@ temp/
 *.tmp
 
 # Database
-*.db
+*.db*
 *.db-journal
 *.sqlite
 *.sqlite3
