@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { getTags } from '@/api/tags'
 import { createAdminTag, updateAdminTag, deleteAdminTag } from '@/api/admin'
-import { Edit, Delete, Plus, PriceTag } from '@element-plus/icons-vue'
+import { Edit, Delete, Plus, PriceTag, Loading } from '@element-plus/icons-vue'
 import type { Tag } from '@/types'
 
 const tags = ref<Tag[]>([])

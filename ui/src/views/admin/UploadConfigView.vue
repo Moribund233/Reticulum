@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, InfoFilled, Picture, Check } from '@element-plus/icons-vue'
+import { Refresh, InfoFilled, Picture, Check, Loading, Camera, Film, Lightning, Crop, Document, DocumentCopy } from '@element-plus/icons-vue'
 import { getAdminUploadConfig, updateAdminUploadConfig, type UploadConfig } from '@/api/admin'
 
 // 加载状态
@@ -22,13 +22,13 @@ const originalForm = ref<UploadConfig | null>(null)
 
 // 允许的图片类型选项
 const imageTypeOptions = [
-  { label: 'JPEG', value: 'image/jpeg', icon: '🖼️' },
-  { label: 'PNG', value: 'image/png', icon: '🎨' },
-  { label: 'GIF', value: 'image/gif', icon: '🎬' },
-  { label: 'WebP', value: 'image/webp', icon: '⚡' },
-  { label: 'SVG', value: 'image/svg+xml', icon: '📐' },
-  { label: 'BMP', value: 'image/bmp', icon: '📷' },
-  { label: 'TIFF', value: 'image/tiff', icon: '📄' }
+  { label: 'JPEG', value: 'image/jpeg', icon: 'Picture' },
+  { label: 'PNG', value: 'image/png', icon: 'Picture' },
+  { label: 'GIF', value: 'image/gif', icon: 'Film' },
+  { label: 'WebP', value: 'image/webp', icon: 'Lightning' },
+  { label: 'SVG', value: 'image/svg+xml', icon: 'Crop' },
+  { label: 'BMP', value: 'image/bmp', icon: 'Camera' },
+  { label: 'TIFF', value: 'image/tiff', icon: 'DocumentCopy' }
 ]
 
 // 表单引用
@@ -198,7 +198,7 @@ onMounted(() => {
                   v-model="form.allowedTypes"
                   class="checkbox-input"
                 />
-                <span class="checkbox-icon">{{ option.icon }}</span>
+                <el-icon class="checkbox-icon"><component :is="option.icon" /></el-icon>
                 <span class="checkbox-label">{{ option.label }}</span>
                 <el-icon v-if="form.allowedTypes.includes(option.value)" class="check-icon">
                   <Check />

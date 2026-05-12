@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, markRaw } from 'vue'
 import { useRouter } from 'vue-router'
 import { getStats } from '@/api/admin'
 import { getViewStats } from '@/composables/useAnalytics'
@@ -28,22 +28,22 @@ const statCards = ref<StatCard[]>([])
 
 function buildCards(s: BlogStats): StatCard[] {
   return [
-    { title: '已发布文章', value: s.totalPosts, icon: Document, color: '#7c6bff', path: '/admin/posts', subtitle: '篇文章' },
-    { title: '草稿箱', value: s.totalDrafts, icon: Edit, color: '#f59e0b', path: '/admin/posts', subtitle: '篇草稿' },
-    { title: '分类', value: s.totalCategories, icon: Collection, color: '#10b981', path: '/admin/categories', subtitle: '个分类' },
-    { title: '标签', value: s.totalTags, icon: PriceTag, color: '#6b7280', path: '/admin/tags', subtitle: '个标签' },
-    { title: '总浏览量', value: s.totalViews.toLocaleString(), icon: View, color: '#8b5cf6', subtitle: '次访问' },
-    { title: '评论总数', value: s.totalComments, icon: ChatDotSquare, color: '#ef4444', path: '/admin/comments', subtitle: '条评论' },
-    { title: '待审核', value: s.pendingComments, icon: Clock, color: '#f59e0b', path: '/admin/comments', subtitle: '条待审' },
-    { title: '系列专题', value: s.totalSeries || 0, icon: FolderOpened, color: '#8b5cf6', path: '/admin/series', subtitle: '个系列' },
+    { title: '已发布文章', value: s.totalPosts, icon: markRaw(Document), color: '#7c6bff', path: '/admin/posts', subtitle: '篇文章' },
+    { title: '草稿箱', value: s.totalDrafts, icon: markRaw(Edit), color: '#f59e0b', path: '/admin/posts', subtitle: '篇草稿' },
+    { title: '分类', value: s.totalCategories, icon: markRaw(Collection), color: '#10b981', path: '/admin/categories', subtitle: '个分类' },
+    { title: '标签', value: s.totalTags, icon: markRaw(PriceTag), color: '#6b7280', path: '/admin/tags', subtitle: '个标签' },
+    { title: '总浏览量', value: s.totalViews.toLocaleString(), icon: markRaw(View), color: '#8b5cf6', subtitle: '次访问' },
+    { title: '评论总数', value: s.totalComments, icon: markRaw(ChatDotSquare), color: '#ef4444', path: '/admin/comments', subtitle: '条评论' },
+    { title: '待审核', value: s.pendingComments, icon: markRaw(Clock), color: '#f59e0b', path: '/admin/comments', subtitle: '条待审' },
+    { title: '系列专题', value: s.totalSeries || 0, icon: markRaw(FolderOpened), color: '#8b5cf6', path: '/admin/series', subtitle: '个系列' },
   ]
 }
 
 const quickActions = [
-  { name: '写文章', icon: Plus, path: '/admin/posts/create', color: '#7c6bff' },
-  { name: '管理文章', icon: Document, path: '/admin/posts', color: '#3b82f6' },
-  { name: '管理分类', icon: Collection, path: '/admin/categories', color: '#10b981' },
-  { name: '管理评论', icon: ChatDotSquare, path: '/admin/comments', color: '#ef4444' },
+  { name: '写文章', icon: markRaw(Plus), path: '/admin/posts/create', color: '#7c6bff' },
+  { name: '管理文章', icon: markRaw(Document), path: '/admin/posts', color: '#3b82f6' },
+  { name: '管理分类', icon: markRaw(Collection), path: '/admin/categories', color: '#10b981' },
+  { name: '管理评论', icon: markRaw(ChatDotSquare), path: '/admin/comments', color: '#ef4444' },
 ]
 
 function handleCardClick(card: StatCard) {

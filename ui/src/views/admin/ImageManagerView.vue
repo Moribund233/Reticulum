@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Picture, Search, Delete, CopyDocument } from '@element-plus/icons-vue'
-import { getImages, uploadImage, deleteImage, syncImages, formatFileSize, type UploadedImage, type SyncResult } from '@/api/upload'
+import { getImages, deleteImage, syncImages, formatFileSize, type UploadedImage, type SyncResult } from '@/api/upload'
 import ImagePickerModal from '@/components/ImagePickerModal.vue'
 
 // 图片列表
@@ -57,21 +57,6 @@ function handlePageChange(page: number) {
   loadImages(page)
 }
 
-// 处理文件上传
-async function handleFileChange(file: File) {
-  try {
-    const res = await uploadImage(file)
-    if (res.success) {
-      ElMessage.success('上传成功')
-      await loadImages(1)
-    } else {
-      ElMessage.error(res.message || '上传失败')
-    }
-  } catch {
-    ElMessage.error('上传失败')
-  }
-}
-
 // 删除图片
 async function handleDelete(image: UploadedImage) {
   try {
@@ -81,7 +66,8 @@ async function handleDelete(image: UploadedImage) {
       {
         type: 'warning',
         confirmButtonText: '删除',
-        cancelButtonText: '取消'
+        cancelButtonText: '取消',
+        showClose: true
       }
     )
 
@@ -150,18 +136,10 @@ onMounted(() => {
           <el-icon v-else><Refresh /></el-icon>
           {{ syncing ? '同步中...' : '同步' }}
         </button>
-        <el-upload
-          action=""
-          :auto-upload="false"
-          :show-file-list="false"
-          :on-change="(file: any) => handleFileChange(file.raw)"
-          accept="image/*"
-        >
-          <button class="btn-primary">
-            <el-icon><Plus /></el-icon>
-            上传图片
-          </button>
-        </el-upload>
+        <button class="btn-primary" @click="pickerVisible = true">
+          <el-icon><Plus /></el-icon>
+          选择图片
+        </button>
       </div>
     </header>
 

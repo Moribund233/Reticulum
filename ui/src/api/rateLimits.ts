@@ -14,18 +14,22 @@ export interface LoginRateLimit {
 }
 
 /**
- * 分页响应结构
+ * 分页信息结构
  */
-export interface PaginatedRateLimits {
-  data: LoginRateLimit[]
-  pagination: {
-    page: number
-    pageSize: number
-    total: number
-    totalPages: number
-    hasNext: boolean
-    hasPrev: boolean
-  }
+export interface PaginationInfo {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  hasNext: boolean
+  hasPrev: boolean
+}
+
+/**
+ * 登录频率限制列表响应（后端直接返回 data 和 pagination 在根级别）
+ */
+export interface RateLimitsListResponse extends BackendApiResponse<LoginRateLimit[]> {
+  pagination: PaginationInfo
 }
 
 /**
@@ -34,7 +38,7 @@ export interface PaginatedRateLimits {
  * @param pageSize 每页数量
  * @returns 登录频率限制列表
  */
-export function getRateLimits(page: number = 1, pageSize: number = 20): Promise<BackendApiResponse<PaginatedRateLimits>> {
+export function getRateLimits(page: number = 1, pageSize: number = 20): Promise<RateLimitsListResponse> {
   return request.get('/admin/login-rate-limits', { params: { page, pageSize } })
 }
 

@@ -36,7 +36,11 @@ export const DEFAULT_UPLOAD_CONFIG: UploadConfig = {
   maxFileSizeMB: 5,
   defaultImageUrl: 'https://uapis.cn/api/v1/image/bing-daily?random=true',
   imageBaseUrl: '/uploads/images',
-  enableLocalStorage: true
+  enableLocalStorage: true,
+  resourceProxy: {
+    enabled: false,
+    baseUrl: ''
+  }
 }
 
 /**

@@ -11,11 +11,31 @@ import type { MultipartFile } from '@fastify/multipart'
 /**
  * 上传服务层
  * 处理文件上传、验证、存储和数据库同步
+ *
+ * TODO: 静态资源服务架构演进计划
+ * =====================================
+ * 当前: Fastify @fastify/static 直接提供静态文件服务
+ * 未来: 支持Nginx反向代理静态资源
+ *
+ * 迁移步骤:
+ * 1. 配置环境变量 STATIC_PROXY_ENABLED=true 启用代理模式
+ * 2. 配置 STATIC_PROXY_URL 指向Nginx/CDN地址 (如: https://cdn.example.com)
+ * 3. 停用Fastify静态文件插件 (注释掉 app.ts 中的 staticPlugin 注册)
+ * 4. Nginx配置示例:
+ *    location /uploads/ {
+ *        alias /var/www/reticulum/uploads/;
+ *        expires 30d;
+ *        add_header Cache-Control "public, immutable";
+ *    }
  */
 
 // 上传目录配置
 const UPLOAD_DIR = 'uploads/images'
 const PUBLIC_PATH = '/uploads/images'
+
+// 静态资源代理配置 (预留)
+const STATIC_PROXY_ENABLED = process.env.STATIC_PROXY_ENABLED === 'true'
+const STATIC_PROXY_URL = process.env.STATIC_PROXY_URL || ''
 
 /**
  * 确保上传目录存在
@@ -154,8 +174,18 @@ export async function deleteFile(filename: string): Promise<boolean> {
  * @param filename 文件名
  * @param baseUrl 基础URL
  * @returns 完整URL
+ *
+ * 支持两种模式:
+ * 1. 直连模式: 通过Fastify静态文件服务访问 (默认)
+ * 2. 代理模式: 通过Nginx/CDN代理访问 (配置 STATIC_PROXY_ENABLED=true)
  */
 export function buildFileUrl(filename: string, baseUrl?: string): string {
+  // 代理模式: 使用外部CDN/Nginx地址
+  if (STATIC_PROXY_ENABLED && STATIC_PROXY_URL) {
+    return `${STATIC_PROXY_URL}${PUBLIC_PATH}/${filename}`
+  }
+
+  // 直连模式: 使用应用服务器地址
   const imageBaseUrl = baseUrl || process.env.APP_URL || ''
   return `${imageBaseUrl}${PUBLIC_PATH}/${filename}`
 }

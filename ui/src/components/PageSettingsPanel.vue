@@ -47,13 +47,18 @@ const localBlur = ref(0)
 // 默认背景预览 URL
 const defaultBackgroundPreviewUrl = ref('')
 
+// 备用默认背景图片（当 API 失败时使用）
+const FALLBACK_BING_IMAGE = 'https://cn.bing.com/th?id=OHR.QueenslandReef_ZH-CN1138150002_UHD.jpg'
+
 // 加载默认背景预览
 async function loadDefaultBackgroundPreview() {
   try {
     const url = await fetchBingImageUrl(true)
     defaultBackgroundPreviewUrl.value = url
   } catch (error) {
-    console.error('加载默认背景预览失败:', error)
+    console.error('加载默认背景预览失败，使用备用图片:', error)
+    // 使用备用图片
+    defaultBackgroundPreviewUrl.value = FALLBACK_BING_IMAGE
   }
 }
 

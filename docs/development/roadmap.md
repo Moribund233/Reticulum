@@ -354,54 +354,56 @@
 - 新建文章时图片无关联，编辑文章时自动关联
 - **防盗链处理**: 通过代理URL绕过外部图床防盗链，配置自动保存到历史记录方便复用
 
-### 4B.4 登录频率限制
-- [ ] 数据库支持
-  - [ ] `login_rate_limits` 表: ip_address, failed_attempts, locked_until, last_attempt_at, created_at, updated_at
-  - [ ] Repository 层: `getLoginRateLimit`, `upsertLoginFailure`, `resetLoginFailures`, `getRateLimits`, `updateRateLimitLockedUntil`, `cleanupExpiredRateLimits`
-- [ ] **后端中间件** (`rateLimit.ts`)
-  - [ ] IP 识别链: X-Forwarded-For → X-Real-IP → request.ip → socket.remoteAddress 逐级回退
-  - [ ] 最大失败次数: 5 次（可配置常量 `MAX_FAILED_ATTEMPTS`）
-  - [ ] 锁定时间: 15 分钟（可配置常量 `LOCKOUT_DURATION`，15 * 60 * 1000 ms）
-  - [ ] `checkIPLocked(ip)`: 检查是否在锁定中（解析 locked_until 与当前时间比较）
-  - [ ] `recordLoginFailure(ip)`: 递增失败计数，达到阈值自动设置 locked_until
-  - [ ] `recordLoginSuccess(ip)`: 清除该 IP 的失败记录
-  - [ ] 锁定状态返回 429 + 错误信息 + 剩余秒数
-- [ ] **登录接口集成**
-  - [ ] 登录路由注册 `preHandler: [loginRateLimitMiddleware]`
-  - [ ] 失败响应带 `remainingAttempts` 和 `locked` 状态
-  - [ ] 锁定后前端显示锁定提示和剩余秒数
-- [ ] **管理后台 IP 管理**
-  - [ ] 查看所有登录限制记录（IP、失败次数、锁定状态、最后尝试时间）
-  - [ ] 手动解锁 IP（删除记录或设置 locked_until = null）
-  - [ ] 修改锁定到期时间
-  - [ ] 分页展示
+### 4B.4 登录频率限制 ✅
+- [x] 数据库支持
+  - [x] `login_rate_limits` 表: ip_address, failed_attempts, locked_until, last_attempt_at, created_at, updated_at
+  - [x] Repository 层: `getLoginRateLimit`, `upsertLoginFailure`, `resetLoginFailures`, `getRateLimits`, `updateRateLimitLockedUntil`, `cleanupExpiredRateLimits`
+- [x] **后端中间件** (`rateLimit.ts`)
+  - [x] IP 识别链: X-Forwarded-For → X-Real-IP → request.ip → socket.remoteAddress 逐级回退
+  - [x] 最大失败次数: 5 次（可配置常量 `MAX_FAILED_ATTEMPTS`）
+  - [x] 锁定时间: 15 分钟（可配置常量 `LOCKOUT_DURATION`，15 * 60 * 1000 ms）
+  - [x] `checkIPLocked(ip)`: 检查是否在锁定中（解析 locked_until 与当前时间比较）
+  - [x] `recordLoginFailure(ip)`: 递增失败计数，达到阈值自动设置 locked_until
+  - [x] `recordLoginSuccess(ip)`: 清除该 IP 的失败记录
+  - [x] 锁定状态返回 429 + 错误信息 + 剩余秒数
+- [x] **登录接口集成**
+  - [x] 登录路由注册 `preHandler: [loginRateLimitMiddleware]`
+  - [x] 失败响应带 `remainingAttempts` 和 `locked` 状态
+  - [x] 锁定后前端显示锁定提示和剩余秒数
+- [x] **管理后台 IP 管理**
+  - [x] 查看所有登录限制记录（IP、失败次数、锁定状态、最后尝试时间）
+  - [x] 手动解锁 IP（删除记录或设置 locked_until = null）
+  - [x] 修改锁定到期时间
+  - [x] 分页展示
 
-### 4B.5 系统配置管理
-- [ ] `system_configs` 表重构（统一管理系统配置）
-  - [ ] 上传配置（配置项见 4B.3）
-  - [ ] 通用博客配置（blogTitle, heroTitle, heroSubtitle 等）
-- [ ] **系统状态面板** (SystemManager.vue)
-  - [ ] **系统状态卡片**: 运行时间(uptime)、Node.js 版本、环境(development/production)、应用版本
-  - [ ] **资源监控**: CPU 使用率(os.loadavg)、内存使用量/总量/百分比(process.memoryUsage + os.totalmem)，带颜色分级（<60% 绿, 60-80% 黄, >80% 红）
-  - [ ] **请求统计**: 总请求数、平均响应时间、按日志级别统计（error/warn/info/debug）
-  - [ ] 简化方案: 内存计数器 + 定期写入数据库（SharedArrayBuffer + Atomics）
-- [ ] **上传配置管理界面**
-  - [ ] 允许的图片类型（多选 checkboxes: JPEG/PNG/GIF/WebP/SVG/BMP/TIFF）
-  - [ ] 最大文件大小输入（1-100 MB） + 数字校验
-  - [ ] 默认图片 URL 输入 + URL 格式校验（http/https 协议）
-  - [ ] 图片基础 URL 输入 + URL 格式校验
-  - [ ] 本地存储开关 (enableLocalStorage)
-  - [ ] 保存按钮 + 验证反馈（输入校验失败时提示具体错误）
-- [ ] **危险操作区域**（需 NDialog 二次确认）
-  - [ ] 数据库重置（清空所有数据并重新初始化，不可恢复）
-  - [ ] 数据导出（.db 文件 / .sql 文件两种格式）
-- [ ] 所有操作需要管理员权限 (verifyAnyAdminToken)
+### 4B.5 系统配置管理 ✅
+- [x] `system_configs` 表重构（统一管理系统配置）
+  - [x] 上传配置（配置项见 4B.3）
+  - [x] 通用博客配置（blogTitle, heroTitle, heroSubtitle 等）
+- [x] **系统状态面板** (SystemManager.vue)
+  - [x] **系统状态卡片**: 运行时间(uptime)、Node.js 版本、环境(development/production)、应用版本
+  - [x] **资源监控**: CPU 使用率(os.loadavg)、内存使用量/总量/百分比(process.memoryUsage + os.totalmem)，带颜色分级（<60% 绿, 60-80% 黄, >80% 红）
+  - [x] **请求统计**: 总请求数、平均响应时间、按日志级别统计（error/warn/info/debug）、状态码分布
+  - [x] 内存计数器实时追踪（request-stats 插件）
+- [x] **上传配置管理界面**
+  - [x] 允许的图片类型（多选 checkboxes: JPEG/PNG/GIF/WebP/SVG/BMP/TIFF）
+  - [x] 最大文件大小输入（1-100 MB） + 数字校验
+  - [x] 默认图片 URL 输入 + URL 格式校验（http/https 协议）
+  - [x] 图片基础 URL 输入 + URL 格式校验
+  - [x] 本地存储开关 (enableLocalStorage)
+  - [x] 保存按钮 + 验证反馈（输入校验失败时提示具体错误）
+- [x] **危险操作区域**（需 NDialog 二次确认）
+  - [x] 数据库重置（清空所有数据并重新初始化，不可恢复）
+  - [x] 数据导出（.db 文件 / .sql 文件两种格式）
+  - [x] 请求统计重置
+- [x] 所有操作需要管理员权限 (requireAdmin)
 
-### 4B.6 其他 UI 增强
-- [ ] 导航栏添加"页面设置"按钮
-  - [ ] 弹出面板集成主题/透明度/模糊度控制
+### 4B.6 其他 UI 增强 ✅
+- [x] 导航栏添加"页面设置"按钮
+  - [x] 弹出面板集成主题/透明度/模糊度控制
+  - [x] 背景图片选择和Bing每日图片集成
 
-**里程碑**: 丰富的视觉体验 + 完善的管理能力 ⏳
+**里程碑**: 丰富的视觉体验 + 完善的管理能力 ✅
 
 ---
 
@@ -460,7 +462,7 @@
 
 ## 当前开发进度
 
-### 整体完成度: 85%
+### 整体完成度: 95%
 
 | 阶段 | 状态 | 完成度 | 关键成果 |
 |------|------|--------|----------|
@@ -468,23 +470,23 @@
 | **阶段2: 核心功能** | ✅ 完成 | 100% | 搜索、评论、统计、RSS、暗色模式、SEO |
 | **阶段3: 管理后台** | ✅ 完成 | 100% | 完整 CRUD 功能、JWT 认证、数据导出 |
 | **阶段4: 高级功能** | ✅ 完成 | 100% | 性能优化、PWA、系列/专题、访问统计 |
-| **阶段4B: 视觉与体验增强** | ⏳ 进行中 | 40% | 图片管理✅、上传配置管理✅、全局背景✅、透明度/模糊度、登录限制、系统配置 |
+| **阶段4B: 视觉与体验增强** | ✅ 完成 | 100% | 图片管理✅、上传配置管理✅、全局背景✅、透明度/模糊度✅、登录限制✅、系统配置✅、页面设置面板✅ |
 | **阶段5: 部署运维** | ⏳ 未开始 | 0% | - |
 | **阶段6: 扩展生态** | ⏳ 未开始 | 0% | - |
 
 ### 当前优先级任务
 
-#### 高优先级
-- [ ] 全局背景系统 (CSS 渐变 + 自定义图片背景切换)
-- [ ] 背景透明度与模糊度调节面板
-- [x] 图片管理（上传/列表/删除/配置管理）✅ 已完成
+#### 高优先级 ✅ 已完成
+- [x] 全局背景系统 (CSS 渐变 + 自定义图片背景切换) ✅
+- [x] 背景透明度与模糊度调节面板 ✅
+- [x] 图片管理（上传/列表/删除/配置管理）✅
 
-#### 中优先级
-- [ ] 登录频率限制（IP 级别暴力破解防护）
-- [x] 系统配置管理（状态面板、上传配置✅、数据导出）
-- [ ] 页面设置面板（导航栏入口）
+#### 中优先级 ✅ 已完成
+- [x] 登录频率限制（IP 级别暴力破解防护）✅
+- [x] 系统配置管理（状态面板、上传配置✅、数据导出）✅
+- [x] 页面设置面板（导航栏入口）✅
 
-#### 低优先级
+#### 低优先级 ⏳ 待开始
 - [ ] Docker 容器化部署
 - [ ] CI/CD 工作流
 - [ ] Nginx 反向代理配置

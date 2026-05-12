@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Download, Document, DataLine, InfoFilled } from '@element-plus/icons-vue'
+import { Download, Document, DataLine, InfoFilled, Loading } from '@element-plus/icons-vue'
 import { exportJson, exportMarkdown } from '@/api/admin'
 
 const exporting = ref({

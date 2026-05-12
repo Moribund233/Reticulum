@@ -33,10 +33,14 @@ export function useBackground() {
    * 从后端获取 Bing 图片的真实 URL
    * @param random - 是否随机获取
    * @returns Bing 图片的真实 URL
+   * @throws 获取失败时抛出错误
    */
   async function fetchBingImageUrl(random: boolean = true): Promise<string> {
     const res = await getBingImageUrl(random)
-    return res.data!.url
+    if (!res.success || !res.data?.url) {
+      throw new Error(res.error || '获取 Bing 图片失败')
+    }
+    return res.data.url
   }
 
   /**
@@ -121,12 +125,20 @@ export function useBackground() {
     localStorage.setItem('reticulum-user-background', imageUrl)
   }
 
+  // 备用默认背景图片（当 API 失败时使用）
+  const FALLBACK_BING_IMAGE = 'https://cn.bing.com/th?id=OHR.QueenslandReef_ZH-CN1138150002_UHD.jpg'
+
   /**
    * 设置使用默认背景（随机 Bing 图片）
    */
   async function setDefaultBackground() {
-    const imageUrl = await fetchBingImageUrl(true)
-    config.value.url = imageUrl
+    try {
+      const imageUrl = await fetchBingImageUrl(true)
+      config.value.url = imageUrl
+    } catch (error) {
+      console.error('获取 Bing 图片失败，使用备用图片:', error)
+      config.value.url = FALLBACK_BING_IMAGE
+    }
     config.value.enabled = true
     applyBackground(config.value)
     // 保存特殊标记到 localStorage，表示使用默认背景
@@ -142,8 +154,13 @@ export function useBackground() {
 
     // 如果保存的是默认背景标记，获取新的随机图片
     if (savedValue === USE_DEFAULT_BACKGROUND_MARKER) {
-      const imageUrl = await fetchBingImageUrl(true)
-      config.value.url = imageUrl
+      try {
+        const imageUrl = await fetchBingImageUrl(true)
+        config.value.url = imageUrl
+      } catch (error) {
+        console.error('加载用户偏好背景失败，使用备用图片:', error)
+        config.value.url = FALLBACK_BING_IMAGE
+      }
       applyBackground(config.value)
     } else {
       // 使用保存的自定义背景 URL

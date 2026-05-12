@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Edit, Delete, Collection, Link } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Collection, Link, Loading } from '@element-plus/icons-vue'
 import { getSeries } from '@/api/series'
 import { createAdminSeries, updateAdminSeries, deleteAdminSeries } from '@/api/admin'
 import type { Series } from '@/types'

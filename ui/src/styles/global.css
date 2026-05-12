@@ -64,11 +64,118 @@ button {
   -webkit-backdrop-filter: blur(var(--bg-blur-amount));
 }
 
+/* Element Plus 消息框遮罩层 */
+.el-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Element Plus 消息框容器 */
+.el-overlay-message-box {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Element Plus 消息框透明度适配 */
 .el-message-box {
   background: rgba(var(--bg-primary-rgb), var(--ui-opacity-modal, 1)) !important;
   backdrop-filter: blur(var(--bg-blur-amount));
   -webkit-backdrop-filter: blur(var(--bg-blur-amount));
+  max-width: 500px;
+  width: 90%;
+  margin: auto;
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* 消息框头部样式 */
+.el-message-box__header {
+  padding: var(--space-md, 16px) var(--space-lg, 24px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.el-message-box__title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 消息框关闭按钮 */
+.el-message-box__headerbtn {
+  position: absolute;
+  top: var(--space-md, 16px);
+  right: var(--space-md, 16px);
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.el-message-box__close {
+  color: var(--text-muted);
+  font-size: 1.25rem;
+}
+
+.el-message-box__close:hover {
+  color: var(--text-primary);
+}
+
+/* 消息框内容区域 */
+.el-message-box__content {
+  padding: var(--space-lg, 24px);
+}
+
+/* 消息框图标 */
+.el-message-box__status {
+  font-size: 1.5rem;
+  top: 2px;
+}
+
+/* 消息框消息文本 */
+.el-message-box__message {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* 消息框底部按钮区域 */
+.el-message-box__btns {
+  padding: var(--space-md, 16px) var(--space-lg, 24px);
+  border-top: 1px solid var(--border-color);
+  gap: var(--space-sm, 8px);
+}
+
+.el-message-box__btns .el-button {
+  border-radius: var(--radius-sm, 8px);
+  padding: 10px 20px;
+  font-weight: 500;
+}
+
+.el-message-box__btns .el-button--primary {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.el-message-box__btns .el-button--primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 /* Element Plus 下拉菜单透明度适配 */

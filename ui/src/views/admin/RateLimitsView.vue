@@ -60,12 +60,13 @@ async function loadRateLimits(page = 1) {
   loading.value = true
   try {
     const res = await getRateLimits(page, pageSize.value)
-    if (res.success && res.data) {
-      rateLimits.value = res.data.data
-      total.value = res.data.pagination.total
-      currentPage.value = res.data.pagination.page
+    if (res.success) {
+      // 后端返回的数据结构: { data: [...], pagination: {...} }
+      rateLimits.value = res.data || []
+      total.value = res.pagination?.total || 0
+      currentPage.value = res.pagination?.page || page
     } else {
-      ElMessage.error('获取数据失败')
+      ElMessage.error(res.error || '获取数据失败')
     }
   } catch (error) {
     console.error('Load rate limits error:', error)
@@ -481,6 +482,44 @@ onMounted(() => {
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Element Plus 表格 dark 模式适配 */
+:deep(.el-table) {
+  background-color: transparent;
+  --el-table-header-bg-color: var(--bg-tertiary);
+  --el-table-row-hover-bg-color: var(--bg-tertiary);
+  --el-table-border-color: var(--border-color);
+}
+
+:deep(.el-table__header) {
+  background-color: var(--bg-tertiary);
+}
+
+:deep(.el-table__header th) {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+:deep(.el-table__body tr) {
+  background-color: var(--bg-secondary);
+}
+
+:deep(.el-table__body td) {
+  color: var(--text-primary);
+}
+
+:deep(.el-table--striped .el-table__body tr.el-table__row--striped) {
+  background-color: var(--bg-tertiary);
+}
+
+:deep(.el-table--enable-row-hover .el-table__body tr:hover > td) {
+  background-color: var(--bg-tertiary) !important;
+}
+
+:deep(.el-empty__description) {
+  color: var(--text-secondary);
 }
 
 .pagination-wrapper {

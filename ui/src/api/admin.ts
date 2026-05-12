@@ -195,6 +195,12 @@ export function exportMarkdown(status: 'all' | 'published' | 'draft' = 'all'): P
   })
 }
 
+/** 资源代理配置 */
+export interface ResourceProxyConfig {
+  enabled: boolean
+  baseUrl: string
+}
+
 /** 上传配置管理 */
 export interface UploadConfig {
   allowedTypes: string[]
@@ -202,6 +208,7 @@ export interface UploadConfig {
   defaultImageUrl: string
   imageBaseUrl: string
   enableLocalStorage: boolean
+  resourceProxy: ResourceProxyConfig
 }
 
 export function getAdminUploadConfig(): Promise<BackendApiResponse<UploadConfig>> {

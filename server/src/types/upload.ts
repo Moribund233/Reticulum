@@ -30,6 +30,16 @@ export interface PostImage {
 }
 
 /**
+ * 资源代理配置类型
+ */
+export interface ResourceProxyConfig {
+  /** 是否启用资源代理 */
+  enabled: boolean
+  /** 代理服务器基础URL，为空则使用相对路径 */
+  baseUrl: string
+}
+
+/**
  * 上传配置类型
  */
 export interface UploadConfig {
@@ -38,6 +48,8 @@ export interface UploadConfig {
   defaultImageUrl: string
   imageBaseUrl: string
   enableLocalStorage: boolean
+  /** 资源代理配置 */
+  resourceProxy: ResourceProxyConfig
 }
 
 /**

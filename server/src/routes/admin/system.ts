@@ -5,6 +5,7 @@ import { readFile, stat, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
 import { getClient, getDatabaseFilePath, resetDatabase } from '../../db/index.js'
+import { getRequestStats, getAverageResponseTime, resetRequestStats } from '../../plugins/request-stats.js'
 
 const execAsync = promisify(exec)
 
@@ -145,11 +146,13 @@ export default async function (fastify: FastifyInstance) {
             data: {
               type: 'object',
               properties: {
-                totalRequests: { type: 'number' },
-                avgResponseTime: { type: 'number' },
-                errorCount: { type: 'number' },
-                warnCount: { type: 'number' },
-                infoCount: { type: 'number' }
+                totalRequests: { type: 'number', description: '总请求数' },
+                totalPageViews: { type: 'number', description: '页面浏览总数' },
+                avgResponseTime: { type: 'number', description: '平均响应时间(ms)' },
+                errorCount: { type: 'number', description: '5xx错误数' },
+                warnCount: { type: 'number', description: '4xx错误数' },
+                infoCount: { type: 'number', description: '成功请求数' },
+                statusCodes: { type: 'object', description: '状态码分布' }
               }
             },
             timestamp: { type: 'string' }
@@ -159,20 +162,26 @@ export default async function (fastify: FastifyInstance) {
     }
   }, async (_request: FastifyRequest, reply: FastifyReply) => {
     try {
-      // 从数据库获取统计数据
+      // 从内存中获取实时请求统计
+      const requestStats = getRequestStats()
+      const avgResponseTime = getAverageResponseTime()
+
+      // 从数据库获取页面浏览统计
       const db = getClient()
       const result = await db.execute({
         sql: 'SELECT COUNT(*) as total FROM page_views'
       })
-      const totalRequests = Number(result.rows[0]?.total || 0)
+      const totalPageViews = Number(result.rows[0]?.total || 0)
 
-      // 简化的统计数据（实际项目中可以使用更复杂的统计机制）
+      // 合并统计数据
       const stats = {
-        totalRequests,
-        avgResponseTime: 0, // 需要实现请求时间追踪
-        errorCount: 0,
-        warnCount: 0,
-        infoCount: totalRequests
+        totalRequests: requestStats.totalRequests,
+        totalPageViews,
+        avgResponseTime,
+        errorCount: requestStats.errorCount,
+        warnCount: requestStats.warnCount,
+        infoCount: requestStats.infoCount,
+        statusCodes: requestStats.statusCodes
       }
 
       return reply.send({
@@ -424,6 +433,46 @@ export default async function (fastify: FastifyInstance) {
       return reply.status(500).send({
         success: false,
         error: '重置数据库失败',
+        timestamp: new Date().toISOString()
+      })
+    }
+  })
+
+  /**
+   * 重置请求统计数据
+   * @route POST /api/admin/system/reset-stats
+   */
+  fastify.post('/system/reset-stats', {
+    preHandler: [fastify.requireAdmin],
+    schema: {
+      tags: ['Admin', 'System'],
+      summary: '重置请求统计',
+      description: '重置内存中的请求统计数据（需要管理员权限）',
+      security: [{ bearerAuth: [] }],
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            message: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    }
+  }, async (_request: FastifyRequest, reply: FastifyReply) => {
+    try {
+      resetRequestStats()
+      return reply.send({
+        success: true,
+        message: '请求统计数据已重置',
+        timestamp: new Date().toISOString()
+      })
+    } catch (error) {
+      fastify.log.error('Reset stats error: ' + String(error))
+      return reply.status(500).send({
+        success: false,
+        error: '重置统计数据失败',
         timestamp: new Date().toISOString()
       })
     }

@@ -10,7 +10,6 @@ import swagger from '@fastify/swagger'
 import swaggerUi from '@fastify/swagger-ui'
 import jwt from '@fastify/jwt'
 import multipart from '@fastify/multipart'
-import staticPlugin from '@fastify/static'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -126,12 +125,9 @@ export async function buildApp(): Promise<FastifyInstance> {
     }
   })
 
-  // 注册静态文件服务
-  await app.register(staticPlugin, {
-    root: join(process.cwd(), 'uploads'),
-    prefix: '/uploads/',
-    decorateReply: false
-  })
+  // 静态文件服务已由Nginx代理处理，Fastify不再直接提供静态文件服务
+  // 如需启用资源代理，请在管理后台配置 resourceProxy.enabled = true
+  // 并设置 resourceProxy.baseUrl 指向Nginx代理地址
 
   // 注册错误处理插件
   await app.register(import('./plugins/error-handler.js'))
@@ -145,11 +141,14 @@ export async function buildApp(): Promise<FastifyInstance> {
   // 注册登录频率限制插件
   await app.register(import('./plugins/rate-limit.js'))
 
+  // 注册请求统计插件
+  await app.register(import('./plugins/request-stats.js'))
+
   // 自动加载插件
   await app.register(AutoLoad, {
     dir: join(__dirname, 'plugins'),
     options: {},
-    ignorePattern: /error-handler|database|auth|rate-limit/
+    ignorePattern: /error-handler|database|auth|rate-limit|request-stats/
   })
 
   // 自动加载路由

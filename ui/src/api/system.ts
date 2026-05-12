@@ -33,10 +33,12 @@ export interface SystemStatus {
  */
 export interface SystemStats {
   totalRequests: number
+  totalPageViews: number
   avgResponseTime: number
   errorCount: number
   warnCount: number
   infoCount: number
+  statusCodes: Record<number, number>
 }
 
 /**
@@ -87,6 +89,14 @@ export function exportSQL(): Promise<BackendApiResponse<ExportResult>> {
  */
 export function resetDatabase(confirm: boolean): Promise<BackendApiResponse<null>> {
   return request.post('/admin/system/reset-db', { confirm })
+}
+
+/**
+ * 重置请求统计数据
+ * @returns 重置结果
+ */
+export function resetRequestStats(): Promise<BackendApiResponse<null>> {
+  return request.post('/admin/system/reset-stats')
 }
 
 /**

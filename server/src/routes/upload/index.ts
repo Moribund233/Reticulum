@@ -72,7 +72,7 @@ export default async function (fastify: FastifyInstance) {
     schema: {
       tags: ['Upload'],
       summary: '上传图片',
-      description: '上传图片文件，支持配置的类型，大小限制从配置读取。可通过 query 参数 postId 关联文章',
+      description: '上传图片文件，支持配置的类型，大小限制从配置读取。可通过 query 参数 postId 关联文章。注意：需要启用资源代理才能使用本地上传功能',
       consumes: ['multipart/form-data'],
       querystring: {
         type: 'object',
@@ -109,6 +109,14 @@ export default async function (fastify: FastifyInstance) {
             timestamp: { type: 'string' }
           }
         },
+        403: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
+        },
         413: {
           type: 'object',
           properties: {
@@ -122,6 +130,16 @@ export default async function (fastify: FastifyInstance) {
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const config = await getUploadConfig()
+
+      // 检查是否启用了资源代理
+      if (!config.resourceProxy.enabled) {
+        return reply.status(403).send({
+          success: false,
+          error: '本地上传功能已禁用，请先配置资源代理',
+          timestamp: new Date().toISOString()
+        })
+      }
+
       const { postId } = request.query as { postId?: string }
 
       const data = await request.file({
@@ -138,7 +156,7 @@ export default async function (fastify: FastifyInstance) {
         })
       }
 
-      const baseUrl = process.env.APP_URL || `${request.protocol}://${request.hostname}`
+      const baseUrl = config.resourceProxy.baseUrl || process.env.APP_URL || `${request.protocol}://${request.hostname}`
       const result = await handleUpload(data as MultipartFile, { baseUrl, postId })
 
       if (!result.success) {
@@ -184,7 +202,7 @@ export default async function (fastify: FastifyInstance) {
     schema: {
       tags: ['Upload'],
       summary: '批量上传图片',
-      description: '批量上传多个图片文件',
+      description: '批量上传多个图片文件。注意：需要启用资源代理才能使用本地上传功能',
       consumes: ['multipart/form-data'],
       response: {
         200: {
@@ -218,13 +236,31 @@ export default async function (fastify: FastifyInstance) {
             },
             timestamp: { type: 'string' }
           }
+        },
+        403: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            error: { type: 'string' },
+            timestamp: { type: 'string' }
+          }
         }
       }
     }
   }, async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const config = await getUploadConfig()
-      const baseUrl = process.env.APP_URL || `${request.protocol}://${request.hostname}`
+
+      // 检查是否启用了资源代理
+      if (!config.resourceProxy.enabled) {
+        return reply.status(403).send({
+          success: false,
+          error: '本地上传功能已禁用，请先配置资源代理',
+          timestamp: new Date().toISOString()
+        })
+      }
+
+      const baseUrl = config.resourceProxy.baseUrl || process.env.APP_URL || `${request.protocol}://${request.hostname}`
 
       const parts = request.files({
         limits: {

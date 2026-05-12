@@ -4,12 +4,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Refresh, Download, Warning, Cpu, Monitor,
   DataLine, Delete, Document, Collection,
-  Clock, Setting, TrendCharts, View, Timer
+  Clock, Setting, TrendCharts, View, Timer,
+  RefreshRight, InfoFilled, Check
 } from '@element-plus/icons-vue'
 import {
   getSystemStatus,
   getSystemStats,
   resetDatabase,
+  resetRequestStats,
   formatBytes,
   formatUptime,
   getMemoryColor,
@@ -58,6 +60,45 @@ const memoryColor = computed(() => {
   if (!systemStatus.value) return '#67c23a'
   return getMemoryColor(systemStatus.value.memory.percentage)
 })
+
+/**
+ * 获取状态码样式类
+ * @param code HTTP状态码
+ * @returns 样式类名
+ */
+function getStatusCodeClass(code: number): string {
+  if (code >= 200 && code < 300) return 'success'
+  if (code >= 300 && code < 400) return 'redirect'
+  if (code >= 400 && code < 500) return 'warning'
+  if (code >= 500) return 'error'
+  return 'default'
+}
+
+/**
+ * 重置请求统计
+ */
+async function handleResetStats() {
+  try {
+    await ElMessageBox.confirm(
+      '确定要重置请求统计数据吗？\n这将清空内存中的请求计数和响应时间统计。',
+      '确认重置',
+      {
+        type: 'warning',
+        confirmButtonText: '确认重置',
+        cancelButtonText: '取消'
+      }
+    )
+    const res = await resetRequestStats()
+    if (res.success) {
+      ElMessage.success('请求统计数据已重置')
+      await loadSystemStatus()
+    } else {
+      ElMessage.error(res.message || '重置失败')
+    }
+  } catch {
+    // 取消操作
+  }
+}
 
 /**
  * 加载系统状态
@@ -180,7 +221,7 @@ async function handleExportSQL() {
 async function handleResetDB() {
   try {
     await ElMessageBox.confirm(
-      '⚠️ 警告：此操作将清空所有数据并重新初始化数据库！\n\n' +
+      '警告：此操作将清空所有数据并重新初始化数据库！\n\n' +
       '此操作不可恢复，请确保已备份重要数据。\n\n' +
       '确定要继续吗？',
       '危险操作确认',
@@ -401,6 +442,10 @@ onUnmounted(() => {
       <h2 class="section-title">
         <el-icon><TrendCharts /></el-icon>
         请求统计
+        <button class="btn-text" @click="handleResetStats">
+          <el-icon><RefreshRight /></el-icon>
+          重置统计
+        </button>
       </h2>
       <div class="stats-grid">
         <div class="stat-card">
@@ -409,7 +454,16 @@ onUnmounted(() => {
           </div>
           <div class="stat-info">
             <span class="stat-value">{{ systemStats?.totalRequests || 0 }}</span>
-            <span class="stat-label">总请求数</span>
+            <span class="stat-label">API请求数</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">
+            <el-icon :size="24"><Document /></el-icon>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value">{{ systemStats?.totalPageViews || 0 }}</span>
+            <span class="stat-label">页面浏览数</span>
           </div>
         </div>
         <div class="stat-card">
@@ -419,6 +473,43 @@ onUnmounted(() => {
           <div class="stat-info">
             <span class="stat-value">{{ systemStats?.avgResponseTime || 0 }}ms</span>
             <span class="stat-label">平均响应时间</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" :class="{ 'red': (systemStats?.errorCount || 0) > 0, 'green': (systemStats?.errorCount || 0) === 0 }">
+            <el-icon :size="24"><Warning /></el-icon>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value">{{ systemStats?.errorCount || 0 }}</span>
+            <span class="stat-label">5xx错误</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" :class="{ 'orange': (systemStats?.warnCount || 0) > 0, 'green': (systemStats?.warnCount || 0) === 0 }">
+            <el-icon :size="24"><InfoFilled /></el-icon>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value">{{ systemStats?.warnCount || 0 }}</span>
+            <span class="stat-label">4xx错误</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">
+            <el-icon :size="24"><Check /></el-icon>
+          </div>
+          <div class="stat-info">
+            <span class="stat-value">{{ systemStats?.infoCount || 0 }}</span>
+            <span class="stat-label">成功请求</span>
+          </div>
+        </div>
+      </div>
+      <!-- 状态码分布 -->
+      <div v-if="systemStats?.statusCodes && Object.keys(systemStats.statusCodes).length > 0" class="status-codes">
+        <h4>状态码分布</h4>
+        <div class="status-code-list">
+          <div v-for="(count, code) in systemStats.statusCodes" :key="code" class="status-code-item">
+            <span class="status-code" :class="getStatusCodeClass(Number(code))">{{ code }}</span>
+            <span class="status-count">{{ count }}</span>
           </div>
         </div>
       </div>
@@ -476,7 +567,7 @@ onUnmounted(() => {
         <div class="danger-content">
           <h3>重置数据库</h3>
           <p class="danger-description">
-            ⚠️ 警告：此操作将删除所有数据并重新初始化数据库！<br>
+            警告：此操作将删除所有数据并重新初始化数据库！<br>
             所有文章、分类、标签、评论、用户等数据都将被永久删除，不可恢复。
           </p>
         </div>
@@ -767,6 +858,101 @@ onUnmounted(() => {
 .btn-danger:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  background: transparent;
+  color: var(--el-color-primary);
+  margin-left: auto;
+}
+
+.btn-text:hover {
+  background: var(--el-color-primary-light-9);
+}
+
+.stat-icon.red {
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger);
+}
+
+.stat-icon.orange {
+  background: var(--el-color-warning-light-9);
+  color: var(--el-color-warning);
+}
+
+.status-codes {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.status-codes h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  color: var(--text-secondary);
+}
+
+.status-code-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-code-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.status-code {
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.status-code.success {
+  background: var(--el-color-success-light-9);
+  color: var(--el-color-success);
+}
+
+.status-code.redirect {
+  background: var(--el-color-info-light-9);
+  color: var(--el-color-info);
+}
+
+.status-code.warning {
+  background: var(--el-color-warning-light-9);
+  color: var(--el-color-warning);
+}
+
+.status-code.error {
+  background: var(--el-color-danger-light-9);
+  color: var(--el-color-danger);
+}
+
+.status-code.default {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.status-count {
+  color: var(--text-secondary);
 }
 
 @media (max-width: 1200px) {

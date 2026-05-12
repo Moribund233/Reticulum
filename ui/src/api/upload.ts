@@ -16,6 +16,14 @@ export interface UploadedImage {
 }
 
 /**
+ * 资源代理配置
+ */
+export interface ResourceProxyConfig {
+  enabled: boolean
+  baseUrl: string
+}
+
+/**
  * 上传配置
  */
 export interface UploadConfig {
@@ -24,6 +32,7 @@ export interface UploadConfig {
   defaultImageUrl: string
   imageBaseUrl: string
   enableLocalStorage: boolean
+  resourceProxy: ResourceProxyConfig
 }
 
 /**

@@ -265,8 +265,8 @@ onUnmounted(() => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  border: none;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   box-shadow: var(--shadow-md);
   cursor: pointer;
   display: flex;
@@ -285,7 +285,7 @@ onUnmounted(() => {
 }
 
 .carousel-btn:hover {
-  background: white;
+  background: var(--bg-tertiary);
   transform: translateY(-50%) scale(1.1);
 }
 
@@ -312,7 +312,8 @@ onUnmounted(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--text-muted);
+  opacity: 0.4;
   border: none;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -320,16 +321,18 @@ onUnmounted(() => {
 
 .carousel-indicator.active {
   background: var(--primary-color);
+  opacity: 1;
   width: 24px;
   border-radius: 4px;
 }
 
 .carousel-indicator:hover {
-  background: rgba(0, 0, 0, 0.4);
+  opacity: 0.7;
 }
 
 .carousel-indicator.active:hover {
   background: var(--primary-color);
+  opacity: 1;
 }
 
 @media (max-width: 900px) {

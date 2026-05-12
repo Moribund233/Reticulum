@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Picture, Link, Upload, Delete, Check } from '@element-plus/icons-vue'
-import { getImages, uploadImage, deleteImage, formatFileSize, type UploadedImage } from '@/api/upload'
+import { Picture, Link, Upload, Delete, Check, UploadFilled } from '@element-plus/icons-vue'
+import { getImages, uploadImage, deleteImage, formatFileSize, type UploadedImage, type UploadConfig } from '@/api/upload'
+import { getAdminUploadConfig } from '@/api/admin'
 import {
   getImageUrlHistory,
   createImageUrlHistory,
@@ -52,6 +53,15 @@ const finalUrl = computed(() => {
 
 // 上传
 const uploadLoading = ref(false)
+
+// 上传配置
+const uploadConfig = ref<UploadConfig | null>(null)
+const configLoading = ref(false)
+
+// 是否启用本地上传
+const localUploadEnabled = computed(() => {
+  return uploadConfig.value?.resourceProxy?.enabled ?? false
+})
 
 // 对话框可见性
 const visible = computed({
@@ -191,11 +201,27 @@ async function clearHistory() {
   }
 }
 
+// 加载上传配置
+async function loadUploadConfig() {
+  configLoading.value = true
+  try {
+    const res = await getAdminUploadConfig()
+    if (res.success) {
+      uploadConfig.value = res.data
+    }
+  } catch {
+    console.error('加载上传配置失败')
+  } finally {
+    configLoading.value = false
+  }
+}
+
 // 监听对话框打开
 watch(visible, (val) => {
   if (val) {
     loadImages()
     loadUrlHistory()
+    loadUploadConfig()
     selectedImage.value = null
     urlInput.value = props.selectedUrl || ''
     proxyUrlInput.value = ''
@@ -217,6 +243,8 @@ watch(activeTab, (val) => {
     title="选择图片"
     width="800px"
     :close-on-click-modal="false"
+    class="image-picker-dialog"
+    align-center
   >
     <el-tabs v-model="activeTab">
       <!-- 已上传图片 -->
@@ -343,8 +371,8 @@ watch(activeTab, (val) => {
         </div>
       </el-tab-pane>
 
-      <!-- 本地上传 -->
-      <el-tab-pane label="本地上传" name="local">
+      <!-- 本地上传（仅在启用资源代理时显示） -->
+      <el-tab-pane v-if="localUploadEnabled" label="本地上传" name="local">
         <template #label>
           <el-icon><Upload /></el-icon>
           <span>本地上传</span>
@@ -359,7 +387,7 @@ watch(activeTab, (val) => {
           accept="image/*"
           v-loading="uploadLoading"
         >
-          <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+          <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
           <div class="el-upload__text">
             拖拽文件到此处或 <em>点击上传</em>
           </div>
@@ -386,10 +414,91 @@ watch(activeTab, (val) => {
 </template>
 
 <style scoped>
+/* 弹窗全局样式覆盖 */
+:deep(.image-picker-dialog) {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+:deep(.image-picker-dialog .el-dialog__header) {
+  padding: 20px 24px;
+  margin: 0;
+  border-bottom: 1px solid var(--border-color);
+  background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+}
+
+:deep(.image-picker-dialog .el-dialog__title) {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+:deep(.image-picker-dialog .el-dialog__body) {
+  padding: 0;
+  background: var(--bg-primary);
+}
+
+:deep(.image-picker-dialog .el-dialog__footer) {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+:deep(.image-picker-dialog .el-dialog__headerbtn) {
+  top: 20px;
+  right: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+:deep(.image-picker-dialog .el-dialog__headerbtn:hover) {
+  background: var(--bg-tertiary);
+}
+
+/* 标签页样式美化 */
+:deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+:deep(.el-tabs__nav-wrap) {
+  margin-bottom: 0;
+}
+
+:deep(.el-tabs__item) {
+  height: 48px;
+  line-height: 48px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+}
+
+:deep(.el-tabs__item.is-active) {
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+:deep(.el-tabs__active-bar) {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, var(--primary-color), var(--primary-hover));
+}
+
+:deep(.el-tabs__content) {
+  padding: 20px 24px;
+}
+
+/* 图片网格 */
 .image-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
+  gap: 16px;
   max-height: 400px;
   overflow-y: auto;
   padding: 4px;
@@ -397,22 +506,24 @@ watch(activeTab, (val) => {
 
 .image-item {
   position: relative;
-  border: 2px solid var(--el-border-color);
-  border-radius: 8px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--transition-normal);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .image-item:hover {
-  border-color: var(--el-color-primary);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: var(--primary-color);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
 }
 
 .image-item.selected {
-  border-color: var(--el-color-primary);
-  box-shadow: 0 0 0 2px var(--el-color-primary-light-5);
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px var(--primary-light), var(--shadow-md);
 }
 
 .image-item img {
@@ -423,21 +534,22 @@ watch(activeTab, (val) => {
 }
 
 .image-info {
-  padding: 8px;
-  background: var(--el-bg-color);
+  padding: 10px 12px;
+  background: var(--bg-primary);
 }
 
 .image-name {
-  font-size: 12px;
-  color: var(--el-text-color-primary);
+  font-size: 13px;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
 }
 
 .image-size {
-  font-size: 11px;
-  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  color: var(--text-secondary);
   margin-top: 4px;
 }
 
@@ -455,16 +567,27 @@ watch(activeTab, (val) => {
 
 .selected-indicator {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 24px;
-  height: 24px;
-  background: var(--el-color-primary);
+  top: 8px;
+  left: 8px;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
+  box-shadow: var(--shadow-sm);
+  animation: scaleIn 0.2s ease;
+}
+
+@keyframes scaleIn {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .pagination-wrapper {
@@ -480,9 +603,10 @@ watch(activeTab, (val) => {
 /* 代理配置 */
 .proxy-config {
   margin-top: 16px;
-  padding: 16px;
-  background: var(--el-fill-color-light);
-  border-radius: 8px;
+  padding: 20px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
 }
 
 .proxy-input {
@@ -498,16 +622,18 @@ watch(activeTab, (val) => {
 /* 最终URL预览 */
 .final-url-preview {
   margin-top: 16px;
-  padding: 12px;
-  background: var(--el-color-primary-light-9);
-  border-radius: 8px;
-  border: 1px solid var(--el-color-primary-light-5);
+  padding: 16px;
+  background: var(--primary-light);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--primary-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .preview-label {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  color: var(--primary-color);
   margin-bottom: 8px;
+  font-weight: 600;
 }
 
 /* 历史记录 */
@@ -536,21 +662,24 @@ watch(activeTab, (val) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px;
-  background: var(--el-fill-color-light);
-  border-radius: 6px;
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid transparent;
+  transition: all var(--transition-fast);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .history-item-card:hover {
-  background: var(--el-fill-color);
-  border-color: var(--el-color-primary-light-5);
+  background: var(--bg-primary);
+  border-color: var(--primary-color);
+  box-shadow: var(--shadow-md);
+  transform: translateX(4px);
 }
 
 .history-item-card.with-proxy {
-  border-left: 3px solid var(--el-color-warning);
+  border-left: 4px solid var(--el-color-warning);
 }
 
 .history-url {

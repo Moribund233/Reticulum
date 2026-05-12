@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Refresh, Picture, Check, View, Hide, Link } from '@element-plus/icons-vue'
+import { Refresh, Picture, Check, View, Hide, Link, Loading } from '@element-plus/icons-vue'
 import { getAdminBackgroundConfig, updateBackgroundConfig, type BackgroundConfig } from '@/api/config'
 
 /**
