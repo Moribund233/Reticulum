@@ -327,5 +327,23 @@ export interface UpdateSeriesInput {
   postIds?: string[]
 }
 
+/**
+ * 博客前台配置（公开）
+ */
+export interface BlogPublicConfig {
+  title: string
+  heroTitle: string
+  heroSubtitle: string
+  backgroundImage: string
+  backgroundEnabled: boolean
+}
+
+/**
+ * 博客配置（管理后台完整版）
+ */
+export interface BlogConfig extends BlogPublicConfig {
+  // 可扩展更多管理端专用配置项
+}
+
 // 导出上传相关类型
 export * from './upload.js'

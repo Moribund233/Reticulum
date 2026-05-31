@@ -5,9 +5,9 @@ import {
   getBackgroundConfig,
   setBackgroundConfig,
   getBackgroundImageOptions,
-  setBackgroundImageOptions,
-  type BackgroundImageOption
+  setBackgroundImageOptions
 } from '../../services/configService.js'
+import type { BackgroundImageOption } from '../../services/configService.js'
 
 // URL 是 Node.js 全局对象，但 ESLint 可能无法识别
 declare const URL: typeof globalThis.URL

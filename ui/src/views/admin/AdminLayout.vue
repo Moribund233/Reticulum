@@ -173,10 +173,11 @@ onMounted(async () => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-navbar, 0.85));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-color);
+  transition: background var(--transition-normal);
 }
 
 .navbar-container {

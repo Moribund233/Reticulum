@@ -1,6 +1,5 @@
 import { configs } from '../db/repositories/index.js'
 import type { UploadConfig } from '../types/index.js'
-import { UapiClient } from 'uapi-sdk-typescript'
 
 /**
  * 配置服务层
@@ -16,16 +15,24 @@ interface CacheEntry<T> {
 const configCache = new Map<string, CacheEntry<unknown>>()
 const DEFAULT_CACHE_TTL = 60 * 1000 // 1分钟
 
-// uapis 客户端实例
-const uapiClient = new UapiClient('https://uapis.cn')
+/**
+ * 延迟初始化 uapi 客户端
+ * 避免在服务器启动时阻塞
+ */
+let _uapiClient: import('uapi-sdk-typescript').UapiClient | null = null
 
-// 禁用 uapis 的请求日志
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const axiosInstance = (uapiClient as any).client
-if (axiosInstance && axiosInstance.interceptors) {
-  // 移除所有请求和响应拦截器
-  axiosInstance.interceptors.request.clear()
-  axiosInstance.interceptors.response.clear()
+async function getUapiClient(): Promise<import('uapi-sdk-typescript').UapiClient> {
+  if (!_uapiClient) {
+    const { UapiClient } = await import('uapi-sdk-typescript')
+    _uapiClient = new UapiClient('https://uapis.cn')
+    // 禁用请求日志
+    const axiosInstance = (_uapiClient as unknown as { client?: { interceptors?: { request: { clear: () => void }; response: { clear: () => void } } } }).client
+    if (axiosInstance?.interceptors) {
+      axiosInstance.interceptors.request.clear()
+      axiosInstance.interceptors.response.clear()
+    }
+  }
+  return _uapiClient
 }
 
 /**
@@ -50,7 +57,8 @@ export const DEFAULT_UPLOAD_CONFIG: UploadConfig = {
  */
 export async function getBingImageUrl(random: boolean = true): Promise<string> {
   try {
-    const response = await uapiClient.image.getImageBingDaily({
+    const client = await getUapiClient()
+    const response = await client.image.getImageBingDaily({
       format: 'json',
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any)

@@ -57,11 +57,11 @@ html.dark {
   --el-fill-color-light: var(--bg-secondary);
 }
 
-/* 导航栏暗色样式 */
+/* 导航栏暗色样式 - 使用透明度变量 */
 html.dark .navbar,
 html.dark .admin-navbar,
 html.dark .login-navbar {
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(var(--bg-primary-rgb), var(--ui-opacity-navbar, 0.85));
   border-bottom-color: var(--border-color);
 }
 
