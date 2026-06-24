@@ -14,7 +14,7 @@ export const config = {
    * API 路径前缀
    * 所有 API 请求会自动添加此前缀
    */
-  apiPrefix: '/api',
+  apiPrefix: '',
 
   /**
    * 应用标题
